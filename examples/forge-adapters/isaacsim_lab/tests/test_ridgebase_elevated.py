@@ -76,6 +76,8 @@ def test_elevated_profile_retains_motion_thresholds():
     new_motion = json.loads(profile.motion_config_path.read_text())
     old_motion = json.loads((CONFIGS / "labutopia-oracle-motion.json").read_text())
     assert new_motion.pop("mount_collision_paths") == old_motion.pop("mount_collision_paths") + ["/World/Ridgebase/arm_mount_link/elevation_column"]
+    assert new_motion.pop("acquire_route_strategies") == ["direct", "staged"]
+    assert old_motion.pop("acquire_route_strategies") == ["staged"]
     assert new_motion == old_motion
 
 

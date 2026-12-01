@@ -13,6 +13,7 @@
   "acquire_route_selection": "simulator_truth_preselected",
   "acquire_route_search_timeout_s": 600.0,
   "acquire_route_strategies": [
+    "direct",
     "staged"
   ],
   "acquire_timing": "stage_continuous",

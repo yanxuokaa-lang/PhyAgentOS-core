@@ -20,7 +20,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import BPoly, CubicSpline
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation, Slerp
 
@@ -156,6 +156,18 @@ def held_tool_pose(tcp_from_object, tip_offset, desired_tip, object_rotation):
     return world_from_object @ np.linalg.inv(tcp_from_object)
 
 
+def interpolate_tool_pose(start, finish, relation, tip):
+    """Interpolate the physical tip and body rotation instead of the TCP chord."""
+    endpoints = []
+    for tcp in (start, finish):
+        body = tcp @ relation
+        feature = body.copy()
+        feature[:3, 3] += body[:3, :3] @ tip
+        endpoints.append(feature)
+    for feature in interpolate_pose(*endpoints):
+        yield held_tool_pose(relation, tip, feature[:3, 3], feature[:3, :3])
+
+
 def tool_feature_errors(actual, target, tool):
     tip, axis = np.asarray(tool["tip_offset_m"]), np.asarray(tool["tip_axis_local"])
     tip_error = float(np.linalg.norm(actual[:3, 3] + actual[:3, :3] @ tip
@@ -241,6 +253,42 @@ def continuous_joint_path(points, dt, duration, velocity_limit, acceleration_lim
     if ease_endpoints:
         progress = progress**3 * (10 - 15 * progress + 6 * progress**2)
     return spline(progress)
+
+
+def continued_joint_path(points, history, dt, velocity_limit, acceleration_limit, max_frames,
+                         duration, *, stop_at_end):
+    """C2 continuation from issued commands; only actual geometry endpoints stop."""
+    points, history = np.asarray(points), np.asarray(history)
+    velocity = (history[-1] - history[-2]) / dt
+    acceleration = (history[-1] - 2 * history[-2] + history[-3]) / dt**2
+    knots = np.linspace(0., 1., len(points))
+    geometry = CubicSpline(knots, points, axis=0, bc_type="natural")
+    initial_frames = max(6, math.ceil(duration / dt))
+    # Preserve any feasible original curve, including one needing more time.
+    # Only after its full search fails may an endpoint quintic remove dense
+    # interior constraints; callers still qualify its actual sampled path.
+    for endpoint_only in (False, True):
+        frames = initial_frames
+        while frames <= max_frames:
+            duration = frames * dt
+            derivatives = [[q, geometry(u, 1) / duration, geometry(u, 2) / duration**2]
+                           for u, q in zip(knots, points, strict=True)]
+            derivatives[0] = [history[-1], velocity, acceleration]
+            if stop_at_end:
+                derivatives[-1] = [points[-1], np.zeros_like(velocity), np.zeros_like(acceleration)]
+            times = np.arange(1, frames + 1) * dt
+            clock, boundary = (([0., duration], [derivatives[0], derivatives[-1]])
+                               if endpoint_only else (knots * duration, derivatives))
+            samples = BPoly.from_derivatives(clock, boundary)(times)
+            commands = np.vstack([history[-3:], samples,
+                                  *([samples[-1], samples[-1]] if stop_at_end else [])])
+            speeds = np.diff(commands, axis=0) / dt
+            accelerations = np.diff(speeds, axis=0) / dt
+            if (np.max(np.abs(speeds)) <= velocity_limit + 1e-10
+                    and np.max(np.abs(accelerations)) <= acceleration_limit + 1e-10):
+                return samples, times / duration
+            frames = max(frames + 1, math.ceil(frames * 1.2))
+    raise PhaseMotionError("execution_bound_reached", "measured continuation cannot fit the existing timing budget")
 
 
 def acquire_transit_clearances(config):
@@ -762,10 +810,12 @@ def process_waypoints(operation, parameters, tcp, body, tcp_from_object, target,
         approach_direction = -other if task_pour_direction is not None else other
         feature(high + approach_direction * config["process_clearance_m"], orientation)
         tilted = Rotation.from_rotvec(-horizontal * tilt).as_matrix() @ orientation
+        feature(high, orientation)
         feature(high, tilted)
         feature(center + axis * config["pour_lip_clearance_m"], tilted,
                 float(parameters["hold_s"]) + config["settle_s"], "process")
         feature(high, tilted, stage="exit")
+        feature(high, orientation, stage="exit")
         feature(high + approach_direction * config["process_clearance_m"], orientation, stage="exit")
     elif operation == "stir":
         radius, depth = float(parameters["radius_m"]), float(parameters["depth_m"])
@@ -1042,7 +1092,7 @@ class IsaacPhaseMotion:
             matches = [item for item in Usd.PrimRange(prim) if item.HasAPI(UsdPhysics.RigidBodyAPI)] if prim.IsValid() else []
             if len(matches) != 1:
                 raise PhaseMotionError("rigid_body_unavailable", f"expected one physical body under {path}")
-            body = SingleRigidPrim(str(matches[0].GetPath()))
+            body = SingleRigidPrim(str(matches[0].GetPath()), reset_xform_properties=False)
             body.initialize()
             self.bodies[path] = body
         return self.bodies[path]
@@ -1792,9 +1842,10 @@ class IsaacPhaseMotion:
             failures, candidates = [], []
             centered = []
 
-            def qualify_pour(points, clearance, yaw, azimuth, offset):
+            def qualify_pour(points, clearance, yaw, azimuth, offset, selected_target=None):
                 try:
-                    candidate = self.qualify(points, source, tcp_from_object, operation, np.asarray(original_return))
+                    candidate = self.qualify(points, source, tcp_from_object, operation, np.asarray(original_return),
+                                             path_tool_frame=(selected_target or target)["tool_frame"])
                     candidate.update(pour_lip_clearance_m=clearance, pour_yaw_rad=yaw,
                                      pour_azimuth_rad=azimuth, pour_lip_offset_m=offset.tolist(),
                                      pour_retreat_strategy="same_side_ingress")
@@ -1862,16 +1913,13 @@ class IsaacPhaseMotion:
                                                 "pour_yaw_rad": yaw, "pour_azimuth_rad": azimuth}
                             derived_points = process_waypoints(operation, arguments["parameters"], tcp, body,
                                                                tcp_from_object, derived_target, candidate_config)
-                            points = [(new_pose if stage == "process" else pose, hold, stage)
-                                      for (pose, hold, stage), (new_pose, _, _)
-                                      in zip(fixed_points, derived_points, strict=True)]
-                            candidate = qualify_pour(points, clearance, yaw, azimuth, np.zeros(3))
+                            candidate = qualify_pour(derived_points, clearance, yaw, azimuth, np.zeros(3), derived_target)
                         except PhaseMotionError as exc:
                             failures.append(f"circular opening fallback: {exc.code}: {exc}")
                             continue
                         if candidate is not None:
                             candidate["pour_lip_selection"] = {
-                                "strategy": "process_only_lowest_qualified_opening_rim",
+                                "strategy": "upright_pivot_lowest_qualified_opening_rim",
                                 "original_tip_local_m": deepcopy(target["tool_frame"]["tip_offset_m"]),
                                 "derived_tip_local_m": tip.tolist(),
                                 "opening_center_local_m": opening[0].tolist(),
@@ -1896,6 +1944,8 @@ class IsaacPhaseMotion:
             route["gripper_aperture_check"] = aperture_check
         if operation == "acquire" and self.config.get("acquire_timing") == "stage_continuous":
             self._time_acquire_route(route)
+        elif operation in {"pour", "place"}:
+            self._time_phase_route(route)
         physics_ref = getattr(self, "scene", {}).get("physics_evidence_ref")
         if physics_ref:
             route["physics_evidence_ref"] = physics_ref
@@ -1906,6 +1956,9 @@ class IsaacPhaseMotion:
         return route, evidence
 
     def _time_acquire_route(self, route):
+        self._time_phase_route(route)
+
+    def _time_phase_route(self, route):
         """Qualify the actual stage-continuous samples before Action admission.
 
         Interpolation can leave the original piecewise path: check its complete
@@ -1915,9 +1968,25 @@ class IsaacPhaseMotion:
         relation = np.asarray(route["tcp_from_object"])
         supported = np.asarray(route["original_return_pose"])
         timed = []
-        for stage, group in groupby(route["steps"], key=lambda point: point["stage"]):
-            points = list(group)
-            if stage in {"open", "close"}:
+        def groups():
+            pending, previous_key = [], None
+            for point in route["steps"]:
+                key = (point["stage"], point["attached"], point["allow_contact"],
+                       point.get("rotation_segment", False))
+                if pending and key != previous_key:
+                    yield pending
+                    pending = []
+                pending.append(point)
+                previous_key = key
+                if point["hold_s"] or point["stage"] in {"open", "close", "release"}:
+                    yield pending
+                    pending = []
+            if pending:
+                yield pending
+
+        for points in groups():
+            stage = points[0]["stage"]
+            if stage in {"open", "close", "release"}:
                 timed.extend(points)
                 previous = np.asarray(points[-1]["joints"])
                 continue
@@ -1925,7 +1994,7 @@ class IsaacPhaseMotion:
                 [previous, *[point["joints"] for point in points]], self.dt, 0.,
                 self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"], ease_endpoints=True)
             if len(timed) + len(samples) > self.config["max_execution_steps"]:
-                raise PhaseMotionError("execution_bound_reached", "retimed acquire exceeds step budget")
+                raise PhaseMotionError("execution_bound_reached", "retimed phase exceeds step budget")
             if not np.isfinite(samples).all() or np.any(samples < self.limits[:, 0]) or np.any(samples > self.limits[:, 1]):
                 raise PhaseMotionError("joint_limit_violation", f"retimed {stage} exceeds joint limits")
             for joints in samples:
@@ -1937,7 +2006,9 @@ class IsaacPhaseMotion:
                         raise PhaseMotionError("workspace_violation", f"retimed TCP outside workspace in {stage}")
                     support = support_contact_allowed(stage, tcp @ relation, supported, self.config["placement_tolerance_m"])
                     self._collisions(checked, route["source_path"], points[0]["allow_contact"],
-                                     points[0]["attached"], relation, support)
+                                     points[0]["attached"], relation, support,
+                                     released_pose=supported if stage in {"release", "retreat"} else None,
+                                     held_fingers=points[0]["attached"] and route.get("operation") != "acquire")
                 timed.append({**points[0], "joints": joints.tolist(), "hold_s": 0., "continuous": True})
                 previous = joints
             timed[-1]["hold_s"] = sum(point["hold_s"] for point in points)
@@ -1960,6 +2031,7 @@ class IsaacPhaseMotion:
         initial_joints=None,
         initial_pose=None,
         progress=None,
+        path_tool_frame=None,
     ):
         joints = self.joints() if initial_joints is None else np.asarray(initial_joints, dtype=float).copy()
         initial = joints.copy()
@@ -1988,7 +2060,11 @@ class IsaacPhaseMotion:
                 progress(stage, "started")
             contact = stage in {"grasp", "close", "lift", "lower", "release", "retreat"}
             attached = (operation != "acquire" and stage not in {"release", "retreat"}) or stage == "lift"
-            for sample in interpolate_pose(previous_pose, pose):
+            rotation_segment = Rotation.from_matrix(previous_pose[:3, :3].T @ pose[:3, :3]).magnitude() > 1e-6
+            samples = (interpolate_tool_pose(previous_pose, pose, tcp_from_object,
+                                            np.asarray(path_tool_frame["tip_offset_m"]))
+                       if path_tool_frame is not None else interpolate_pose(previous_pose, pose))
+            for sample in samples:
                 if np.any(sample[:3, 3] < self.config["workspace_min_m"]) or np.any(sample[:3, 3] > self.config["workspace_max_m"]):
                     raise PhaseMotionError("workspace_violation", f"TCP outside workspace in {stage}")
                 hand = sample @ np.linalg.inv(self.hand_from_tcp)
@@ -2001,11 +2077,18 @@ class IsaacPhaseMotion:
                 place_limit_failure = (operation == "place" and primary_success and primary_finite
                                        and (np.any(primary_goal < self.limits[:, 0])
                                             or np.any(primary_goal > self.limits[:, 1])))
-                force_local = operation == "stir" and stage == "process"
+                pour_refinement = operation == "pour" and path_tool_frame is not None
+                force_local = (operation == "stir" and stage == "process") or pour_refinement
                 goal, success = primary_goal, bool(primary_success)
                 if not primary_success or primary_delta > maximum_delta or force_local or place_limit_failure:
+                    local_seed = joints
+                    if (pour_refinement and primary_success and primary_finite
+                            and primary_delta <= maximum_delta
+                            and np.all(primary_goal >= self.limits[:, 0])
+                            and np.all(primary_goal <= self.limits[:, 1])):
+                        local_seed = primary_goal
                     local_goal, local_success = local_inverse_kinematics(
-                        self.tcp, sample, joints, self.limits, self.config["position_tolerance_m"])
+                        self.tcp, sample, local_seed, self.limits, self.config["position_tolerance_m"])
                     local_delta = joint_delta(joints, local_goal)
                     if local_success and local_delta <= maximum_delta:
                         goal, success = local_goal, True
@@ -2066,7 +2149,8 @@ class IsaacPhaseMotion:
                 # Collision sampling is denser than the commanded path. Keep
                 # its checks without making the arm stop at every check point.
                 steps.append({"joints": goal.tolist(), "stage": stage, "hold_s": 0.,
-                              "allow_contact": contact, "attached": attached, "support_contact": bool(support_contact)})
+                              "allow_contact": contact, "attached": attached, "support_contact": bool(support_contact),
+                              **({"rotation_segment": bool(rotation_segment)} if operation == "pour" else {})})
                 joints = goal
             steps[-1]["hold_s"] += hold_s
             previous_pose = pose
@@ -2460,6 +2544,99 @@ class IsaacPhaseMotion:
                 f"{closest_delta:.6f} rad exceeds configured maximum {maximum_delta:.6f} rad")
         raise PhaseMotionError("inverse_kinematics_failed", "measured pour-pose correction is unreachable")
 
+    def _pour_execution_points(self, route, evidence_refs, contacts):
+        """Follow the qualified tool path with fresh, velocity-continuous short windows."""
+        nominal = np.asarray(route["tcp_from_object"])
+        source, tool = route["source_path"], route["target"]["tool_frame"]
+        supported = np.asarray(route["original_return_pose"])
+        history = [self.joints().copy() for _ in range(3)]
+        horizon, refresh = max(1, round(.5 / self.dt)), max(1, round(.1 / self.dt))
+        def key(point):
+            return point["stage"], point.get("rotation_segment", False)
+        def groups():
+            pending, previous_key = [], None
+            for point in route["execution_steps"]:
+                current_key = key(point)
+                if pending and current_key != previous_key:
+                    yield pending
+                    pending = []
+                pending.append(point)
+                previous_key = current_key
+                if point["hold_s"]:
+                    yield pending
+                    pending = []
+            if pending:
+                yield pending
+
+        for points in groups():
+            stage = points[0]["stage"]
+            progress, held_time, window = 0., 0., 0
+            hold = sum(point["hold_s"] for point in points)
+            endpoint = self.tcp(np.asarray(points[-1]["joints"])) @ nominal
+            while True:
+                if not contacts():
+                    raise PhaseMotionError("physical_grasp_lost", "fresh bilateral contact required for measured pour tracking")
+                start = self.joints()
+                relation = np.linalg.inv(self.tcp(start)) @ self.observed_pose(source)
+                stop = min(len(points), max(1, math.ceil(progress + horizon)))
+                planned = np.asarray(points[stop - 1]["joints"])
+                expected = self.tcp(planned) @ nominal
+                goal = self._pour_corrected_joints(start, planned, expected, relation, tool, stage)
+                tracking = self.qualify([(self.tcp(goal), 0., stage)], source, relation, "pour", supported,
+                                        initial_joints=start, path_tool_frame=tool)
+                samples, clock = continued_joint_path(
+                    [history[-1], *[p["joints"] for p in tracking["steps"]]], history,
+                    self.dt, self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"],
+                    self.config["max_execution_steps"], (stop - progress) * self.dt,
+                    stop_at_end=stop == len(points))
+                if (not np.isfinite(samples).all() or np.any(samples < self.limits[:, 0])
+                        or np.any(samples > self.limits[:, 1])):
+                    raise PhaseMotionError("joint_limit_violation", "measured pour continuation exceeds limits")
+                previous = start
+                for command in samples:
+                    count = max(1, math.ceil(float(np.max(np.abs(command - previous))) / self.config["joint_step_rad"]))
+                    for checked in np.linspace(previous, command, count + 1)[1:]:
+                        tcp = self.tcp(checked)
+                        if (np.any(tcp[:3, 3] < self.config["workspace_min_m"])
+                                or np.any(tcp[:3, 3] > self.config["workspace_max_m"])):
+                            raise PhaseMotionError("workspace_violation", "measured pour continuation leaves workspace")
+                        self._collisions(checked, source, False, True, relation, False, held_fingers=True)
+                    previous = command
+                tracking.update(operation="pour", source_path=source, tcp_from_object=relation.tolist(),
+                                original_return_pose=supported.tolist(), execution_dt_s=self.dt,
+                                execution_steps=[{**points[0], "joints": q.tolist(), "hold_s": 0.,
+                                                  "continuous": True} for q in samples])
+                evidence_refs.append(self._artifact("readiness", {
+                    "kind": "measured_pour_stage_requalification", "stage": stage, "window": window,
+                    "scene_revision": route["scene_revision"], "target": route["target"],
+                    "nominal_progress": progress, "nominal_window_end": stop,
+                    "captured_at": datetime.now(timezone.utc).isoformat(), "route": tracking}))
+                begin = progress
+                for index, command in enumerate(samples[:refresh]):
+                    # The executor measures and checks the current attachment before
+                    # issuing this sample. Generator resumption means it was issued.
+                    yield {**points[0], "joints": command.tolist(), "hold_s": 0.,
+                           "continuous": True, "measured_pour_segment": True}
+                    history = [*history[-2:], command.copy()]
+                    progress = max(progress, begin + (stop - begin) * float(clock[index]))
+                    tip_error, axis_error = tool_feature_errors(self.observed_pose(source), endpoint, tool)
+                    aligned = tip_error <= self.config["position_tolerance_m"] and axis_error <= .02
+                    # Endpoint arrival is geometric, not an asymptotic clock test.
+                    # The far target may keep moving in joint space as the grip drifts.
+                    at_endpoint = stop == len(points) and aligned
+                    if at_endpoint:
+                        progress = float(len(points))
+                        held_time += self.dt
+                    else:
+                        held_time = 0.
+                window += 1
+                # Preserve issued-command derivatives at every geometry boundary;
+                # finishing close to rest also permits the final controller hold.
+                speed = float(np.max(np.abs(history[-1] - history[-2]))) / self.dt
+                if (at_endpoint and held_time + 1e-9 >= hold
+                        and speed <= self.config["joint_acceleration_rad_s2"] * self.dt):
+                    break
+
     def _qualify_pour_exit(self, route, exit_points, start, relation, supported_pose, cause, evidence_refs):
         nominal_relation = np.asarray(route["tcp_from_object"])
         adjustment = nominal_relation @ np.linalg.inv(relation)
@@ -2850,6 +3027,16 @@ class IsaacPhaseMotion:
             axial_symmetry = route["target"]["tool_frame"]["tip_axis_local"]
         track_stir = operation == "stir" and axial_symmetry is not None
         tracking_refs = []
+        if operation == "pour" and "execution_steps" in route:
+            # A fresh held phase has no control interval yet. Its raw sensor
+            # frame can lag the current time by a physics substep. Admit only
+            # the existing freshness window; the first command's begin() resets it.
+            contact_window.start = float(self.world.current_time) - 2 * self.dt
+            contact_window.capture(require_raw_frame=True)
+            tracking_refs.append(self._artifact("readiness", {
+                "kind": "measured_pour_entry_contact", "scene_revision": route["scene_revision"],
+                "source_path": source, "captured_at": datetime.now(timezone.utc).isoformat(),
+                **contact_window.evidence()}))
         last_goal = np.asarray(route["steps"][-1]["joints"])
         samples = []
         executed_path = [{
@@ -2959,8 +3146,10 @@ class IsaacPhaseMotion:
         try:
             if "execution_steps" in route and not math.isclose(route["execution_dt_s"], self.dt):
                 raise PhaseMotionPreconditionError("stale_phase_route", "retimed route control period changed")
-            points = (self._stir_execution_points(route, tracking_refs) if track_stir
-                      else iter(route.get("execution_steps", route["steps"])))
+            points = (self._stir_execution_points(route, tracking_refs) if track_stir else
+                      self._pour_execution_points(route, tracking_refs, contacts)
+                      if operation == "pour" and "execution_steps" in route else
+                      iter(route.get("execution_steps", route["steps"])))
             place_pose_checked = False
             pour_exit_requalified = False
             terminal_exit_attempts = 0
@@ -3004,8 +3193,12 @@ class IsaacPhaseMotion:
                         waypoints = place_waypoints(supported_pose, relation, self.config)
                         if last_stage == "transport":
                             waypoints = waypoints[1:]
-                        points = iter(self.qualify(waypoints, source, relation, operation, supported_pose,
-                                                   initial_joints=start)["steps"])
+                        tracking = self.qualify(waypoints, source, relation, operation, supported_pose,
+                                                initial_joints=start)
+                        tracking.update(operation=operation, source_path=source, tcp_from_object=relation.tolist(),
+                                        original_return_pose=supported_pose.tolist())
+                        self._time_phase_route(tracking)
+                        points = iter(tracking["execution_steps"])
                         continue
                 if stage == "lift" and last_stage != "lift" and not contacts():
                     raise PhaseMotionError("grasp_not_confirmed", "both fingers must contact the selected body before lift")
@@ -3037,7 +3230,7 @@ class IsaacPhaseMotion:
                         raise PhaseMotionError(
                             "ik_discontinuity", f"{stage}: qualified pour waypoint joint delta "
                             f"{delta:.6f} rad exceeds configured maximum {maximum_delta:.6f} rad")
-                elif operation == "pour":
+                elif operation == "pour" and not point.get("measured_pour_segment"):
                     relation = np.linalg.inv(self.tcp(start)) @ self.observed_pose(source)
                     target_body = self.tcp(goal) @ grasp_relation
                     tool = route["target"]["tool_frame"] if point["attached"] and stage in {"process", "exit"} else None
@@ -3087,8 +3280,13 @@ class IsaacPhaseMotion:
                                          if point["attached"] else grasp_relation)
                     support_contact = support_contact_allowed(stage, self.tcp(commanded_joints) @ measured_relation,
                                                               supported_pose, self.config["placement_tolerance_m"])
-                    self._collisions(commanded_joints, source, point["allow_contact"],
-                                     point["attached"], measured_relation, support_contact, held_fingers=point["attached"])
+                    measured_start = self.joints()
+                    sweep_count = (max(1, math.ceil(float(np.max(np.abs(commanded_joints - measured_start)))
+                                                   / self.config["joint_step_rad"]))
+                                   if point.get("measured_pour_segment") else 1)
+                    for checked in np.linspace(measured_start, commanded_joints, sweep_count + 1)[1:]:
+                        self._collisions(checked, source, point["allow_contact"],
+                                         point["attached"], measured_relation, support_contact, held_fingers=point["attached"])
                     changed = True
                     self.robot.get_articulation_controller().apply_action(ArticulationAction(joint_positions=command))
                     path_point = {

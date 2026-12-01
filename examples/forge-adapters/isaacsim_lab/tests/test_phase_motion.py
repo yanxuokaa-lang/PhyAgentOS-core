@@ -270,7 +270,7 @@ def test_task_conditioned_pour_direction_controls_tilt_toward_destination():
 
 
 @pytest.mark.parametrize("directed", [False, True])
-def test_pour_upright_exit_retraces_ingress_after_vertical_tilted_lift(directed):
+def test_pour_upright_exit_retraces_ingress_after_tip_pivot(directed):
     target = {"process_frame": {"origin_m": [.2, 0., .8], "axis": [0., 0., 1.]},
               "tool_frame": {"tip_offset_m": [.01, 0., .08]}}
     if directed:
@@ -278,10 +278,10 @@ def test_pour_upright_exit_retraces_ingress_after_vertical_tilted_lift(directed)
     points = process_waypoints("pour", {"tilt_rad": 1., "hold_s": .2},
                                np.eye(4), np.eye(4), np.eye(4), target, config())
     assert points[-1][0] == pytest.approx(points[0][0])
-    assert [stage for _, _, stage in points] == ["transport", "transport", "process", "exit", "exit"]
+    assert [stage for _, _, stage in points] == ["transport"] * 3 + ["process"] + ["exit"] * 3
     assert points[-2][0] == pytest.approx(points[1][0])
-    assert points[-2][0][:3, :3] == pytest.approx(points[2][0][:3, :3])
-    assert points[-2][0][2, 3] > points[2][0][2, 3]
+    assert points[-3][0] == pytest.approx(points[2][0])
+    assert points[-2][0][:3, :3] == pytest.approx(points[0][0][:3, :3])
 
 
 def _pour_preparation_fixture():
@@ -289,6 +289,7 @@ def _pour_preparation_fixture():
     model, arguments = _grasp_approach_probe_fixture()
     model.config = config()
     model.profile = SimpleNamespace(alignment_tolerance_m=.05)
+    model.dt = .01
     initial = np.array([0., 0., .8, 0., 0., 0., 0.])
     model.joints = lambda: initial.copy()
 
@@ -319,9 +320,9 @@ def test_pour_centered_candidates_keep_priority_and_existing_ranking():
     before = deepcopy(arguments)
     actual_qualify, checked = model.qualify, []
 
-    def qualify(points, *args):
+    def qualify(points, *args, **kwargs):
         checked.append(points)
-        return actual_qualify(points, *args)
+        return actual_qualify(points, *args, **kwargs)
 
     model.qualify = qualify
     route, _ = model.prepare(arguments)
@@ -341,13 +342,13 @@ def test_pour_lateral_fallback_stays_inside_3d_budget_and_only_translates_proces
     before = deepcopy(arguments)
     actual_qualify, checked = model.qualify, []
 
-    def qualify(points, *args):
+    def qualify(points, *args, **kwargs):
         checked.append(points)
         # A receiving-vessel obstacle blocks centered routes and two lateral
         # sides. The third must still pass actual full-route qualification.
         if len(checked) <= 26:
             raise PhaseMotionError("payload_collision", "process: receiving vessel")
-        return actual_qualify(points, *args)
+        return actual_qualify(points, *args, **kwargs)
 
     model.qualify = qualify
     route, _ = model.prepare(arguments)
@@ -384,7 +385,7 @@ def test_pour_every_candidate_still_rejects_exit_failure_and_keeps_offsets(monke
     actual_inverse = model.solver.compute_inverse_kinematics
     state = {"stage": None, "attempts": 0, "process_passes": 0}
 
-    def qualify(points, *args):
+    def qualify(points, *args, **kwargs):
         state["attempts"] += 1
 
         def progress(stage, status, **_details):
@@ -392,7 +393,7 @@ def test_pour_every_candidate_still_rejects_exit_failure_and_keeps_offsets(monke
             if stage == "process" and status == "completed":
                 state["process_passes"] += 1
 
-        return actual_qualify(points, *args, progress=progress)
+        return actual_qualify(points, *args, progress=progress, **kwargs)
 
     def collision(*_args, **_kwargs):
         if failure == "route_collision" and state["stage"] == "exit":
@@ -408,8 +409,15 @@ def test_pour_every_candidate_still_rejects_exit_failure_and_keeps_offsets(monke
     model._collisions = collision
     model.solver.compute_inverse_kinematics = inverse
     if failure == "ik_discontinuity":
+        from isaacsim_lab.phase_motion import local_inverse_kinematics
+
+        def local(forward, target, seed, *args):
+            if state["stage"] == "exit":
+                return seed.copy(), False
+            return local_inverse_kinematics(forward, target, seed, *args)
+
         monkeypatch.setattr("isaacsim_lab.phase_motion.local_inverse_kinematics",
-                            lambda _fk, _target, seed, *_args: (seed.copy(), False))
+                            local)
     with pytest.raises(PhaseMotionError) as caught:
         model.prepare(arguments)
     assert caught.value.code == "pour_route_unavailable"
@@ -419,7 +427,7 @@ def test_pour_every_candidate_still_rejects_exit_failure_and_keeps_offsets(monke
     assert all("offset_m=" in line and "exit" in line for line in lines)
     assert "offset_m=[0.0, 0.0, 0.0]" in lines[0]
     assert "offset_m=[0.0, 0.0, 0.0]" not in lines[-1]
-    assert ("receiver obstacle" if failure == "route_collision" else "0.500000") in lines[-1]
+    assert ("receiver obstacle" if failure == "route_collision" else "no solution in exit") in lines[-1]
 
 
 @pytest.mark.parametrize("no_budget", [False, True])
@@ -431,7 +439,7 @@ def test_pour_skips_lateral_when_projection_or_budget_is_zero(no_budget):
         model.config["pour_lip_clearance_m"] = .042 - model.config["position_tolerance_m"]
     attempts = []
 
-    def blocked(points, *_args):
+    def blocked(points, *_args, **_kwargs):
         attempts.append(points)
         raise PhaseMotionError("route_collision", "process: receiver")
 
@@ -2250,6 +2258,94 @@ def test_place_transport_requalifies_a_primary_solution_outside_joint_limits(mon
             assert checked[-1][0] == pytest.approx(.01)
     assert len(seeds) == 1
     assert seeds[0] == pytest.approx([.01, *np.zeros(6)])
+
+
+@pytest.mark.parametrize("stage", ["transport", "process"])
+@pytest.mark.parametrize("blocked", [False, True])
+def test_pour_tool_path_refines_coarse_warm_start_and_checks_corrected_sweep(stage, blocked):
+    from isaacsim_lab.phase_motion import tool_feature_errors
+
+    model, _arguments = _pour_preparation_fixture()
+    model.config["joint_step_rad"] = .004
+    seed = model.joints()
+    desired = model.tcp(seed)
+    desired[:3, :3] = Rotation.from_rotvec([.015, .015, .012]).as_matrix()
+    tool = {"tip_offset_m": [0., 0., .06], "tip_axis_local": [0., 0., 1.]}
+    before = tool_feature_errors(model.tcp(seed), desired, tool)
+    assert before[0] < model.config["position_tolerance_m"]
+    assert before[1] > .02
+    primary_calls, checked = [], []
+
+    def coarse_inverse(_frame, position, quaternion, *, warm_start, **_kwargs):
+        # The native SDK can accept the seed at its coarse orientation tolerance
+        # although the measured tool-axis angle still exceeds the final limit.
+        primary_calls.append(warm_start.copy())
+        target_rotation = Rotation.from_quat(np.roll(quaternion, -1))
+        assert np.max(np.abs(target_rotation.as_rotvec())) < .02
+        assert np.linalg.norm(np.asarray(position) - model.tcp(warm_start)[:3, 3]) < .002
+        return warm_start.copy(), True
+
+    def collision(joints, _source, _contact, attached, *_args, **kwargs):
+        assert attached and kwargs["held_fingers"]
+        checked.append(joints.copy())
+        if blocked and joints[3] > .004:
+            raise PhaseMotionError("payload_collision", "corrected swept payload meets the beaker")
+
+    model.solver.compute_inverse_kinematics = coarse_inverse
+    model._collisions = collision
+    if blocked:
+        with pytest.raises(PhaseMotionError, match="corrected swept payload") as error:
+            model.qualify([(desired, .2, stage)], "/World/source", np.eye(4), "pour",
+                          initial_joints=seed, path_tool_frame=tool)
+        assert error.value.code == "payload_collision"
+    else:
+        route = model.qualify([(desired, .2, stage)], "/World/source", np.eye(4), "pour",
+                              initial_joints=seed, path_tool_frame=tool)
+        goal = np.asarray(route["steps"][-1]["joints"])
+        assert model.tcp(goal) == pytest.approx(desired, abs=1e-6)
+        assert tool_feature_errors(model.tcp(goal), desired, tool) == pytest.approx([0., 0.], abs=1e-6)
+        assert route["steps"][-1]["hold_s"] == .2
+        assert len(checked) >= 3
+        assert checked[-1] == pytest.approx(goal)
+    assert len(primary_calls) == 1
+    assert checked and np.max(np.abs(checked[0] - seed)) <= .004
+    assert model.joints() == pytest.approx(seed)
+
+
+@pytest.mark.parametrize("primary_kind", ["nearby", "large_jump", "outside_limits", "failed"])
+def test_pour_refinement_seeds_valid_nearby_primary_and_checks_from_measured(monkeypatch, primary_kind):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    model, _arguments = _pour_preparation_fixture()
+    start = model.joints()
+    target_q = start.copy()
+    target_q[0] = .009
+    target_q[3:6] = [.01, -.01, .01]
+    target = model.tcp(target_q)
+    primary = target_q.copy()
+    if primary_kind == "large_jump":
+        primary[-1] = model.config["maximum_waypoint_joint_delta_rad"] + .1
+    elif primary_kind == "outside_limits":
+        model.limits[-1, 1] = .02
+        primary[-1] = .03
+    model.solver.compute_inverse_kinematics = lambda *_a, **_k: (primary, primary_kind != "failed")
+    actual_local, seeds, checks = phase_motion.local_inverse_kinematics, [], []
+
+    def local(forward, desired, seed, *args):
+        seeds.append(seed.copy())
+        return actual_local(forward, desired, seed, *args)
+
+    model._collisions = lambda joints, *_a, **_k: checks.append(joints.copy())
+    monkeypatch.setattr(phase_motion, "local_inverse_kinematics", local)
+    route = model.qualify([(target, 0., "transport")], "/World/source", np.eye(4), "pour",
+                          initial_joints=start, path_tool_frame={"tip_offset_m": [0., 0., .06]})
+    assert len(seeds) == 1
+    assert seeds[0] == pytest.approx(primary if primary_kind == "nearby" else start)
+    goal = np.asarray(route["steps"][-1]["joints"])
+    assert model.tcp(goal) == pytest.approx(target, abs=1e-6)
+    assert checks[-1] == pytest.approx(goal)
+    assert np.max(np.abs(goal - start)) <= model.config["maximum_waypoint_joint_delta_rad"]
+    assert model.joints() == pytest.approx(start)
 
 
 def test_dense_collision_sampling_does_not_add_execution_stops():
@@ -4299,7 +4395,7 @@ def _circular_pour_fixture():
     state = {"stage": None, "attempts": [], "completed": []}
     actual_qualify = model.qualify
 
-    def qualify(points, *args):
+    def qualify(points, *args, **kwargs):
         state["attempts"].append(points)
 
         def progress(stage, status, **_details):
@@ -4307,7 +4403,7 @@ def _circular_pour_fixture():
             if status == "completed":
                 state["completed"].append(stage)
 
-        return actual_qualify(points, *args, progress=progress)
+        return actual_qualify(points, *args, progress=progress, **kwargs)
 
     def collide(joints, _source, _contact, _attached, relation, *_args, **_kwargs):
         if state["stage"] != "process":
@@ -4327,13 +4423,13 @@ def _circular_pour_fixture():
     return model, arguments, state
 
 
-def test_circular_pour_fallback_preserves_transport_exit_and_real_qualification():
+def test_circular_pour_fallback_uses_consistent_tip_and_real_qualification():
     model, arguments, state = _circular_pour_fixture()
     before = deepcopy(arguments)
     route, _ = model.prepare(arguments)
     selection = route["pour_lip_selection"]
     assert len(state["attempts"]) == 62  # Existing24 centered +36 offsets, then two same-grid fallbacks.
-    assert selection["strategy"] == "process_only_lowest_qualified_opening_rim"
+    assert selection["strategy"] == "upright_pivot_lowest_qualified_opening_rim"
     assert selection["original_tip_local_m"] == [.02, 0., .08]
     assert selection["derived_tip_local_m"] == pytest.approx([-.02, 0., .08])
     assert route["target"]["tool_frame"]["tip_offset_m"] == selection["derived_tip_local_m"]
@@ -4343,9 +4439,12 @@ def test_circular_pour_fallback_preserves_transport_exit_and_real_qualification(
     for (old_pose, hold, stage), (pose, new_hold, new_stage) in zip(original, fallback, strict=True):
         assert (hold, stage) == (new_hold, new_stage)
         assert pose[:3, :3] == pytest.approx(old_pose[:3, :3])
-        if stage != "process":
-            assert np.array_equal(pose, old_pose)
-    assert state["completed"][-5:] == ["transport", "transport", "process", "exit", "exit"]
+        old_body = old_pose @ np.asarray(route["tcp_from_object"])
+        body = pose @ np.asarray(route["tcp_from_object"])
+        old_tip = old_body[:3, 3] + old_body[:3, :3] @ selection["original_tip_local_m"]
+        new_tip = body[:3, 3] + body[:3, :3] @ selection["derived_tip_local_m"]
+        assert new_tip == pytest.approx(old_tip)
+    assert state["completed"][-7:] == ["transport"] * 3 + ["process"] + ["exit"] * 3
     assert {p["stage"] for p in route["steps"]} == {"transport", "process", "exit"}
     assert arguments == before
 
@@ -4394,8 +4493,15 @@ def test_circular_pour_fallback_cannot_bypass_exit_checks(monkeypatch, failure):
     model._collisions = collide
     model.solver.compute_inverse_kinematics = solve
     if failure == "ik_discontinuity":
+        from isaacsim_lab.phase_motion import local_inverse_kinematics
+
+        def local(forward, target, seed, *args):
+            if state["stage"] == "exit":
+                return seed.copy(), False
+            return local_inverse_kinematics(forward, target, seed, *args)
+
         monkeypatch.setattr("isaacsim_lab.phase_motion.local_inverse_kinematics",
-                            lambda _fk, _target, seed, *_args: (seed.copy(), False))
+                            local)
     with pytest.raises(PhaseMotionError) as error:
         model.prepare(arguments)
     assert error.value.code == "pour_route_unavailable"
@@ -4412,3 +4518,565 @@ def _install_prepared_derived_tip(arguments):
     arguments["manipulation_target"]["tool_frame"]["tip_offset_m"] = prepared["pour_lip_selection"]["original_tip_local_m"]
     route["target"]["tool_frame"] = deepcopy(prepared["target"]["tool_frame"])
     route["pour_lip_selection"] = deepcopy(prepared["pour_lip_selection"])
+
+
+def test_pour_arrives_upright_pivots_at_lip_then_rights_before_retreat():
+    relation = pose_matrix([.03, -.02, -.1], Rotation.from_euler('z', .3).as_quat())
+    body = np.eye(4)
+    target = {'process_frame': {'origin_m': [.2, 0, .8], 'axis': [0., 0., 1.]},
+              'tool_frame': {'tip_offset_m': [.01, .02, .08]}}
+    points = process_waypoints('pour', {'tilt_rad': 1., 'hold_s': 2.},
+                               np.linalg.inv(relation), body, relation, target, config())
+    pivot = next(i for i, p in enumerate(points) if p[2] == 'process')
+    tip = np.array(target['tool_frame']['tip_offset_m'])
+    poses = [p[0] @ relation for p in points]
+    for pose in poses[:pivot-1]:
+        assert pose[:3, 2] == pytest.approx([0, 0, 1])
+    assert poses[pivot+2][:3, 2] == pytest.approx([0, 0, 1])
+    positions = [p[:3, 3] + p[:3, :3] @ tip for p in poses]
+    assert positions[pivot-2] == pytest.approx(positions[pivot-1])
+    assert positions[pivot+1] == pytest.approx(positions[pivot+2])
+    assert positions[pivot-1][2] > positions[pivot][2]
+    assert positions[pivot+1][2] > positions[pivot][2]
+    assert points[pivot][1] == pytest.approx(2. + config()['settle_s'])
+
+
+@pytest.mark.parametrize('operation', ['pour', 'place'])
+def test_phase_retiming_preserves_hold_and_contact_boundaries(monkeypatch, operation):
+    model, args, _, _ = execution_fixture(monkeypatch)
+    route = args['phase_route']
+    route['operation'] = operation
+    point = dict(route['steps'][0], stage='transport', attached=True, hold_s=0., allow_contact=False)
+    def q(x):
+        return [x, 0., 0., 0., 0., 0., 0.]
+    route['steps'] = [dict(point, joints=q(.01)), dict(point, joints=q(.02), hold_s=.2),
+                      dict(point, joints=q(.03)),
+                      dict(point, stage='process' if operation == 'pour' else 'lower', joints=q(.04), hold_s=.3),
+                      dict(point, stage='exit' if operation == 'pour' else 'release', joints=q(.04),
+                           attached=operation == 'pour', hold_s=.1)]
+    if operation == 'place':
+        route['steps'].append(dict(point, stage='retreat', joints=q(.01), attached=False))
+    model._time_phase_route(route)
+    steps = route['execution_steps']
+    assert sum(p['hold_s'] for p in steps) == pytest.approx(.6)
+    held = next(i for i, p in enumerate(steps) if p['hold_s'] == .2)
+    assert steps[held]['joints'] == pytest.approx(q(.02))
+    assert steps[held+1]['joints'][0] > .02
+    assert all(p.get('continuous') for p in steps if p['stage'] != 'release')
+    if operation == 'place':
+        release = next(p for p in steps if p['stage'] == 'release')
+        assert not release.get('continuous') and not release['attached']
+    samples = np.array([route['start_joints'], *[p['joints'] for p in steps]])
+    velocity = np.diff(samples, axis=0)/model.dt
+    assert np.max(np.abs(velocity)) <= model.config['joint_velocity_rad_s']
+
+
+def test_retiming_checks_new_interior_collision_and_released_body(monkeypatch):
+    model, args, _, _ = execution_fixture(monkeypatch)
+    route = args['phase_route']
+    route['operation'] = 'place'
+    route['steps'] = [dict(route['steps'][1], stage='retreat', attached=False, hold_s=0.,
+                           joints=[.02, 0., 0., 0., 0., 0., 0.])]
+    checked = []
+    def collision(q, *_args, **kwargs):
+        assert kwargs['released_pose'] == pytest.approx(np.asarray(route['original_return_pose']))
+        checked.append(q[0])
+        if .004 < q[0] < .006:
+            raise PhaseMotionError('route_collision', 'new retimed interior intersects released body')
+    model._collisions = collision
+    with pytest.raises(PhaseMotionError, match='retimed interior'):
+        model._time_phase_route(route)
+    assert any(.004 < value < .006 for value in checked)
+    assert 'execution_steps' not in route
+
+
+def _retimed_pour_execution_fixture(monkeypatch):
+    model, args, commands, artifacts = _pour_correction_execution_fixture(monkeypatch)
+    for sensor in model.sensors:
+        raw_frame = sensor.get_current_frame
+        sensor.get_current_frame = lambda raw_frame=raw_frame: dict(raw_frame(), in_contact=True)
+    def inverse(_link, position, orientation, **_kwargs):
+        return np.r_[position - [.1, 0., 1.],
+                     Rotation.from_quat(np.roll(orientation, -1)).as_rotvec(), 0.], True
+    model.hand_from_tcp = np.eye(4)
+    model.solver = SimpleNamespace(compute_inverse_kinematics=inverse)
+    route = args['phase_route']
+    first = dict(route['steps'][0], joints=[.02, 0., 0., 0., .3, 0., 0.], hold_s=.04)
+    route['steps'] = [first, dict(first, stage='exit', joints=np.zeros(7).tolist(), hold_s=.02)]
+    model._time_phase_route(route)
+    return model, args, commands, artifacts
+
+
+def test_pour_entry_accepts_fresh_substep_raw_load_without_advancing_world(monkeypatch):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    model.world.current_time = 1.
+    model.sensors = [SimpleNamespace(get_current_frame=lambda: {
+        'time': model.world.current_time - model.dt/16, 'in_contact': True,
+        'contacts': [{'body0': '/World/source/mesh', 'body1': '/World/Franka/finger',
+                      'impulse': [1., 0., 0.]}]}) for _ in range(2)]
+    execute = model._execute_motion
+    def empty_entry(arguments, cancel, record_frame, window):
+        assert window.frames == [{}, {}] and window.latest == [None, None]
+        return execute(arguments, cancel, record_frame, window)
+    model._execute_motion = empty_entry
+    artifact = model._artifact
+    def capture(kind, value):
+        if value.get('kind') == 'measured_pour_entry_contact':
+            assert model.world.steps == 0 and model.world.current_time == 1. and not commands
+        return artifact(kind, value)
+    model._artifact = capture
+    result = model.execute(args, Event())
+    assert result['operation_completed'], result
+    evidence = next(value for _, value in artifacts if value.get('kind') == 'measured_pour_entry_contact')
+    assert evidence['contact_window_start_s'] == pytest.approx(1.-2*model.dt)
+    assert evidence['contact_window_end_s'] == 1.
+    assert evidence['selected_contact_impulse_ns'] == [1., 1.]
+    assert evidence['contact_substep_samples'] == [1, 1]
+    assert [v[0]['timestamp_s'] for v in evidence['selected_contacts']] == pytest.approx([1.-model.dt/16]*2)
+    feedback = artifacts[-1][1]
+    assert feedback['samples'][0]['contact_window_start_s'] == 1.
+    assert feedback['samples'][0]['contact_window_end_s'] == pytest.approx(1.+model.dt)
+
+
+@pytest.mark.parametrize('invalid', ['stale', 'future', 'missing', 'unilateral', 'other_body', 'zero_load'])
+def test_pour_entry_rejects_invalid_raw_load_before_first_command(monkeypatch, invalid):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    model.world.current_time = 1.
+    frames = [{'time': 1.-model.dt/16, 'in_contact': True,
+               'contacts': [{'body0': '/World/source/mesh', 'body1': '/World/Franka/finger',
+                             'impulse': [1., 0., 0.]}]} for _ in range(2)]
+    if invalid == 'stale':
+        frames[0]['time'] = 1.-2.01*model.dt
+    elif invalid == 'future':
+        frames[0]['time'] = 1.+model.dt/16
+    elif invalid == 'missing':
+        frames[0].pop('contacts')
+    elif invalid == 'unilateral':
+        frames[0]['contacts'] = []
+    elif invalid == 'other_body':
+        frames[0]['contacts'][0]['body0'] = '/World/other/mesh'
+    else:
+        frames[0]['contacts'][0]['impulse'] = [0., 0., 0.]
+    model.sensors = [SimpleNamespace(get_current_frame=lambda frame=frame: frame) for frame in frames]
+    result = model.execute(args, Event())
+    assert not result['operation_completed']
+    assert result['failure_code'] == ('PhaseMotionError' if invalid == 'missing' else 'physical_grasp_lost')
+    if invalid == 'missing':
+        # Existing terminal readback preserves an unknown outcome when the
+        # sampling failure also prevents a final possession measurement.
+        assert artifacts[-1][1]['original_failure_code'] == 'contact_sampling_failed'
+        assert result['status'] == 'unknown' and not result['outcome_known']
+    assert model.world.current_time == 1. and model.world.steps == 0 and not commands
+    assert not result['world_change_started']
+    assert artifacts[-1][1]['failure_code'] == result['failure_code']
+
+
+def test_retimed_pour_requalifies_measured_stages_without_single_frame_ik_jump(monkeypatch):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    calls = []
+    qualify = model.qualify
+    def measured(*positional, **kwargs):
+        calls.append((model.joints().copy(), deepcopy(kwargs), len(commands)))
+        assert kwargs['initial_joints'] == pytest.approx(model.joints())
+        return qualify(*positional, **kwargs)
+    model.qualify = measured
+    result = model.execute(args, Event())
+    assert result['operation_completed'], result
+    assert len(calls) > 2
+    assert all(b[2] > a[2] for a, b in zip(calls, calls[1:]))
+    receipts = [v for _, v in artifacts if v.get('kind') == 'measured_pour_stage_requalification']
+    assert list(dict.fromkeys(v['stage'] for v in receipts)) == ['process', 'exit']
+    assert all(v['nominal_window_end'] >= v['nominal_progress'] for v in receipts)
+    assert all(v['route']['execution_steps'] for v in receipts)
+    assert all(p['continuous'] for v in receipts for p in v['route']['execution_steps'])
+    samples = np.array([np.zeros(7), *[q[:7] for q in commands], commands[-1][:7]])
+    velocity = np.diff(samples, axis=0)/model.dt
+    acceleration = np.diff(np.vstack([np.zeros(7), velocity]), axis=0)/model.dt
+    assert np.max(np.abs(velocity)) <= model.config['joint_velocity_rad_s']
+    assert np.max(np.abs(acceleration)) <= model.config['joint_acceleration_rad_s2']
+    expected = model.tcp(np.zeros(7)) @ np.asarray(args['phase_route']['tcp_from_object'])
+    from isaacsim_lab.phase_motion import tool_feature_errors
+    tip, axis = tool_feature_errors(model.observed_pose('/World/source'), expected,
+                                   args['phase_route']['target']['tool_frame'])
+    assert tip < model.config['position_tolerance_m'] and axis < .02
+
+
+@pytest.mark.parametrize("servo_response", [1., .85])
+def test_pour_windows_finish_with_continuous_drift_and_servo_lag(monkeypatch, servo_response):
+    from isaacsim_lab.phase_motion import tool_feature_errors
+
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    route = args['phase_route']
+    base = route['steps'][0]
+    knots = [
+        ('transport', False, [.03, 0., .02, 0., 0., 0., 0.], 0.),
+        ('transport', True, [.03, 0., .02, 0., .3, 0., 0.], 0.),
+        ('process', False, [.03, 0., 0., 0., .3, 0., 0.], .15),
+        ('exit', False, [.03, 0., .02, 0., .3, 0., 0.], 0.),
+        ('exit', True, [.03, 0., .02, 0., 0., 0., 0.], 0.),
+        ('exit', False, [0., 0., .02, 0., 0., 0., 0.], .04),
+    ]
+    route['steps'] = [dict(base, stage=stage, rotation_segment=rotation, joints=q, hold_s=hold)
+                      for stage, rotation, q, hold in knots]
+    model._time_phase_route(route)
+    nominal_count = len(route['execution_steps'])
+    nominal_relation = np.asarray(route['tcp_from_object'])
+    def drifting_body(_source):
+        time = model.world.current_time
+        drift = pose_matrix([.003 + .00015*time, 0., 0.],
+                            Rotation.from_euler('y', .015 + .008*time).as_quat())
+        return model.tcp() @ drift @ nominal_relation
+    model.body_pose = drifting_body
+    route['start_object_pose'] = drifting_body(None).tolist()
+    raw_step = model.world.step
+    lag = []
+    def lagged_step(**kwargs):
+        previous = model.joints().copy()
+        raw_step(**kwargs)
+        model._test_positions_ref[:7] = previous + servo_response*(commands[-1][:7]-previous)
+        lag.append(float(np.max(np.abs(commands[-1][:7]-model.joints()))))
+    model.world.step = lagged_step
+    result = model.execute(args, Event())
+    assert result['operation_completed'], {k: result.get(k) for k in ('failure_code', 'failure_detail')}
+    assert model.world.steps < model.config['max_execution_steps']
+    records = [v for _, v in artifacts if v.get('kind') == 'measured_pour_stage_requalification']
+    assert set(r['stage'] for r in records) == {'transport', 'process', 'exit'}
+    groups = []
+    for r in records:
+        if r['window'] == 0:
+            groups.append([])
+        groups[-1].append(r['nominal_progress'])
+    assert len(groups) == 6
+    assert all(all(b >= a for a, b in zip(g, g[1:])) for g in groups)
+    issued = np.array([np.zeros(7), *[q[:7] for q in commands], commands[-1][:7], commands[-1][:7]])
+    velocity = np.diff(issued, axis=0)/model.dt
+    acceleration = np.diff(np.vstack([np.zeros(7), velocity]), axis=0)/model.dt
+    assert np.max(np.abs(velocity)) <= model.config['joint_velocity_rad_s'] + 1e-9
+    assert np.max(np.abs(acceleration)) <= model.config['joint_acceleration_rad_s2'] + 1e-9
+    feedback = artifacts[-1][1]
+    process = [p for p in feedback['samples'] if p['stage'] == 'process']
+    expected = model.tcp(np.asarray(knots[2][2])) @ nominal_relation
+    final_aligned = []
+    for p in process:
+        if all(e <= limit for e, limit in zip(
+                tool_feature_errors(np.asarray(p['object_pose']), expected, route['target']['tool_frame']),
+                [model.config['position_tolerance_m'], .02])):
+            final_aligned.append(p)
+        else:
+            final_aligned = []
+    assert final_aligned[-1]['timestamp_s'] - final_aligned[0]['timestamp_s'] >= .15-model.dt-1e-9
+    assert tool_feature_errors(model.observed_pose(route['source_path']),
+                              model.tcp(np.asarray(knots[-1][2])) @ nominal_relation,
+                              route['target']['tool_frame'])[0] <= model.config['position_tolerance_m']
+    if servo_response < 1.:
+        assert max(lag) > 1e-5
+    assert len(commands) < nominal_count * 1.8
+    def near_stops(q):
+        slow = np.max(np.abs(np.diff(q, axis=0)/model.dt), axis=1) < .005
+        edges = np.flatnonzero(np.diff(np.r_[False, slow, False]))
+        return int(sum(b-a >= 3 for a, b in zip(edges[::2], edges[1::2])))
+    print({'servo_response': servo_response, 'commands': len(commands),
+           'seconds': model.world.current_time, 'nominal_steps': nominal_count,
+           'ratio': len(commands)/nominal_count, 'max_servo_lag_rad': max(lag),
+           'max_velocity': float(np.max(np.abs(velocity))),
+           'max_acceleration': float(np.max(np.abs(acceleration))),
+           'near_stops': near_stops(issued),
+           'nominal_near_stops': near_stops(np.array([np.zeros(7), *[
+               p['joints'] for p in route['execution_steps']]]))})
+
+
+@pytest.mark.parametrize("failure", ["workspace_violation", "payload_collision"])
+def test_pour_window_checks_retimed_interior_before_issuing_motion(monkeypatch, failure):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    qualified = []
+    original_qualify = model.qualify
+    def qualify(*positional, **kwargs):
+        route = original_qualify(*positional, **kwargs)
+        qualified.append(route)
+        return route
+    model.qualify = qualify
+    if failure == 'payload_collision':
+        def collision(q, *_args, **_kwargs):
+            if qualified:
+                assert not any(np.allclose(q, p['joints'], atol=1e-8)
+                               for p in qualified[-1]['steps'])
+                raise PhaseMotionError('payload_collision', 'new continuous interior hits vessel')
+        model._collisions = collision
+    else:
+        tcp = model.tcp
+        def bounded_tcp(q=None):
+            pose = tcp(q)
+            if q is not None and qualified:
+                pose[2, 3] = model.config['workspace_min_m'][2] - .01
+            return pose
+        model.tcp = bounded_tcp
+    result = model.execute(args, Event())
+    assert result['failure_code'] == failure
+    assert qualified and not commands
+    assert not result['operation_completed']
+
+
+@pytest.mark.parametrize('failure', ['cancelled', 'physical_grasp_lost', 'payload_collision'])
+def test_retimed_pour_preserves_cancel_contact_and_qualification_failure(monkeypatch, failure):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    cancel = Event()
+    if failure == 'payload_collision':
+        def reject(*_args, **_kwargs):
+            raise PhaseMotionError(failure, 'measured attachment collides before correction')
+        model.qualify = reject
+    else:
+        step = model.world.step
+        def interrupt(**kwargs):
+            step(**kwargs)
+            if model.world.steps == 4:
+                if failure == 'cancelled':
+                    cancel.set()
+                else:
+                    for sensor in model.sensors:
+                        sensor.get_current_frame = lambda: {
+                            'time': model.world.current_time, 'contacts': []}
+        model.world.step = interrupt
+    result = model.execute(args, cancel)
+    assert result['failure_code'] == failure
+    assert not result['operation_completed']
+    assert model.world.steps <= 5
+    if failure == 'payload_collision':
+        assert not commands
+    assert artifacts[-1][1]['failure_code'] == failure
+
+
+def test_body_readback_preserves_authored_transforms_and_caches_wrapper(monkeypatch):
+    pytest.importorskip('pxr.Usd')
+    from pxr import Usd, UsdGeom, UsdPhysics
+
+    stage = Usd.Stage.CreateInMemory()
+    root = UsdGeom.Xform.Define(stage, '/Alternative/Vessel')
+    root.AddRotateXYZOp().Set((20., 30., 40.))
+    root.AddScaleOp().Set((.006, .006, .0067))
+    mesh = UsdGeom.Mesh.Define(stage, '/Alternative/Vessel/mesh')
+    mesh.AddTranslateOp().Set((.1, .2, .3))
+    UsdPhysics.RigidBodyAPI.Apply(mesh.GetPrim())
+    calls = []
+    def wrapper(path, **kwargs):
+        assert kwargs == {'reset_xform_properties': False}
+        calls.append(path)
+        return SimpleNamespace(initialize=lambda: None)
+    monkeypatch.setitem(sys.modules, 'isaacsim.core.prims', SimpleNamespace(SingleRigidPrim=wrapper))
+    model = IsaacPhaseMotion.__new__(IsaacPhaseMotion)
+    model.stage, model.bodies = stage, {}
+    before = stage.GetRootLayer().ExportToString()
+    first = model.body('/Alternative/Vessel')
+    assert model.body('/Alternative/Vessel') is first
+    assert calls == ['/Alternative/Vessel/mesh']
+    assert stage.GetRootLayer().ExportToString() == before
+
+
+def _r03_exit_continuation_input():
+    # Native Lula reconstruction of 223017's unrecorded next correction.
+    # History is window23's issued samples[3:6], reconstructed from control
+    # flow, not a persisted command log. FK/readback differs by 23.169 um.
+    points = np.array([
+        [.290303871917814, .8505478542462293, -.6927820411650744, -1.382463639729577, 1.1399459687336575, 1.8223274901439344, 2.064596636733894],
+        [.28444569553930327, .850587125108341, -.6907456063199866, -1.388182972506842, 1.1706899757871563, 1.8152465158201863, 2.043695843620259],
+        [.278628280469477, .8504884220685258, -.6886108173186526, -1.3948577561233895, 1.2030353178558455, 1.807991210458048, 2.0216448048072486],
+        [.27231513508058997, .8512850245989838, -.6864750718739817, -1.400245678113534, 1.235068871925385, 1.7987752830597907, 2.0002299516547875],
+        [.2660384794611774, .8523384799995141, -.684334514492213, -1.4055684134221837, 1.2669596556260505, 1.7889542522558493, 1.979095249395817],
+        [.2597645959911331, .8537605512407374, -.6822447114314438, -1.4106707397364115, 1.2987342916207676, 1.7783244438095875, 1.9582717489061827],
+        [.25318668115535525, .8557678805770946, -.6800484186875496, -1.4150520955368908, 1.3301435235346122, 1.7664375243290242, 1.9380281418658851],
+    ])
+    history = np.array([
+        [.2926492764767543, .8506405545216564, -.693543374343673, -1.3799311560844467, 1.1270341086829372, 1.8250014337850557, 2.0733714319448313],
+        [.2915032259533886, .8505745524952577, -.6931699409009457, -1.381219016935153, 1.1334374449395013, 1.8237237793216259, 2.069012065211843],
+        [.290303871917814, .8505478542462293, -.6927820411650744, -1.382463639729577, 1.1399459687336575, 1.8223274901439344, 2.064596636733894],
+    ])
+    return points, history
+
+
+@pytest.mark.parametrize('stop_at_end', [False, True])
+def test_continued_joint_path_smooths_dense_r03_exit_with_original_derivative_limits(monkeypatch, stop_at_end):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    points, history = _r03_exit_continuation_input()
+    if stop_at_end:
+        # The recorded window is nonterminal. Exercise stopping with a
+        # synthetic half-speed approach, not an asserted historical endpoint.
+        history = history[-1] + .5*(history-history[-1])
+    dt = 1 / 60
+    original = phase_motion.BPoly.from_derivatives
+    candidates = []
+    def construct(clock, derivatives):
+        spline = original(clock, derivatives)
+        candidates.append((np.asarray(clock), derivatives, spline))
+        return spline
+    monkeypatch.setattr(phase_motion.BPoly, 'from_derivatives', construct)
+    samples, clock = phase_motion.continued_joint_path(points, history, dt, .4, .8, 12000, .5,
+                                                     stop_at_end=stop_at_end)
+    candidate_clock, derivatives, selected = candidates[-1]
+    if not stop_at_end:
+        first_endpoint = next(index for index, candidate in enumerate(candidates) if len(candidate[0]) == 2)
+        assert first_endpoint > 1  # The complete original dense search failed.
+        assert all(len(candidate[0]) == len(points) for candidate in candidates[:first_endpoint])
+        assert candidates[first_endpoint][0][-1] == pytest.approx(.5)
+        assert len(candidate_clock) == 2
+    assert derivatives[0][0] == pytest.approx(history[-1])
+    assert derivatives[0][1] == pytest.approx((history[-1] - history[-2]) / dt)
+    assert derivatives[0][2] == pytest.approx((history[-1] - 2*history[-2] + history[-3]) / dt**2)
+    assert selected(0.) == pytest.approx(history[-1])
+    assert samples[-1] == pytest.approx(points[-1])
+    issued = np.vstack([history, samples, *([samples[-1]]*2 if stop_at_end else [])])
+    speeds = np.diff(issued, axis=0) / dt
+    acceleration = np.diff(speeds, axis=0) / dt
+    assert np.max(np.abs(speeds)) <= .4 + 1e-10
+    assert np.max(np.abs(acceleration)) <= .8 + 1e-10
+    assert clock[-1] == pytest.approx(1.)
+    if stop_at_end:
+        assert selected(candidate_clock[-1], 1) == pytest.approx(np.zeros(7), abs=1e-12)
+        assert selected(candidate_clock[-1], 2) == pytest.approx(np.zeros(7), abs=1e-12)
+        assert np.max(np.abs(speeds[-3])) <= .8*dt
+    else:
+        assert np.max(np.abs(selected(candidate_clock[-1], 1))) > .1
+        assert len(samples) == 36
+
+
+def test_continued_joint_path_preserves_feasible_piecewise_curve(monkeypatch):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    points = np.linspace(np.zeros(2), [.01, -.005], 7)
+    history = np.zeros((3, 2))
+    candidates = []
+    original = phase_motion.BPoly.from_derivatives
+    def construct(clock, derivatives):
+        curve = original(clock, derivatives)
+        candidates.append((np.asarray(clock), curve))
+        return curve
+    monkeypatch.setattr(phase_motion.BPoly, 'from_derivatives', construct)
+    samples, clock = phase_motion.continued_joint_path(points, history, 1/60, .4, .8, 12000, 2.,
+                                                     stop_at_end=False)
+    assert len(candidates) == 1 and len(candidates[0][0]) == len(points)
+    assert samples == pytest.approx(candidates[0][1](clock*2.))
+
+
+def test_continued_joint_path_rejects_when_both_candidates_violate_existing_history(monkeypatch):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    history = np.array([[0.], [.02], [.04]])  # Already exceeds .4 rad/s at 60 Hz.
+    candidates = []
+    original = phase_motion.BPoly.from_derivatives
+    def construct(clock, derivatives):
+        candidates.append((len(clock), float(clock[-1])))
+        return original(clock, derivatives)
+    monkeypatch.setattr(phase_motion.BPoly, 'from_derivatives', construct)
+    with pytest.raises(PhaseMotionError, match='existing timing budget') as error:
+        phase_motion.continued_joint_path([[.04], [.05], [.06]], history, 1/60, .4, .8, 60, .5,
+                                         stop_at_end=True)
+    assert error.value.code == 'execution_bound_reached'
+    half = len(candidates) // 2
+    assert half > 0 and [count for count, _ in candidates] == [3]*half + [2]*half
+    assert [duration for _, duration in candidates[:half]] == [duration for _, duration in candidates[half:]]
+
+
+@pytest.mark.parametrize('failure', ['workspace_violation', 'payload_collision'])
+def test_smooth_continuation_fallback_checks_actual_interior_before_command(monkeypatch, failure):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    model, args, commands, _artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    qualify = model.qualify
+    qualified, fallback = [], {}
+    def dense_qualification(*positional, **kwargs):
+        route = qualify(*positional, **kwargs)
+        start, end = np.asarray(route['start_joints']), np.asarray(route['steps'][-1]['joints'])
+        base = route['steps'][-1]
+        route['steps'] = []
+        for index, fraction in enumerate(np.linspace(0., 1., 7)[1:]):
+            q = start + fraction*(end-start)
+            if index < 5:
+                q[-1] += .1*(-1)**index  # Dense IK nullspace knots, same endpoints.
+            route['steps'].append(dict(base, joints=q.tolist()))
+        qualified.append(route)
+        return route
+    model.qualify = dense_qualification
+    original_curve = phase_motion.BPoly.from_derivatives
+    candidate_sizes = []
+    def construct(clock, derivatives):
+        candidate_sizes.append(len(clock))
+        return original_curve(clock, derivatives)
+    monkeypatch.setattr(phase_motion.BPoly, 'from_derivatives', construct)
+    continuation = phase_motion.continued_joint_path
+    def timed(*positional, **kwargs):
+        # Bound this continuation only, not the fixture's prepared full route.
+        # Dense oscillations need792 frames; their endpoint curve fits381.
+        positional = list(positional)
+        positional[5] = 480
+        samples, clock = continuation(*positional, **kwargs)
+        assert candidate_sizes[-1] == 2
+        fallback['interior'] = samples[2].copy()
+        assert not any(np.allclose(samples[2], p['joints'], atol=1e-8)
+                       for p in qualified[-1]['steps'])
+        return samples, clock
+    monkeypatch.setattr(phase_motion, 'continued_joint_path', timed)
+    collision, tcp = model._collisions, model.tcp
+    checked = []
+    def is_interior(q):
+        return q is not None and 'interior' in fallback and np.allclose(q, fallback['interior'], atol=1e-10)
+    def collide(q, *positional, **kwargs):
+        if is_interior(q) and failure == 'payload_collision':
+            checked.append(q.copy())
+            raise PhaseMotionError(failure, 'smooth fallback interior intersects receiver')
+        return collision(q, *positional, **kwargs)
+    def bounded_tcp(q=None):
+        pose = tcp(q)
+        if is_interior(q) and failure == 'workspace_violation':
+            checked.append(q.copy())
+            pose[2, 3] = model.config['workspace_min_m'][2] - .01
+        return pose
+    model._collisions, model.tcp = collide, bounded_tcp
+    result = model.execute(args, Event())
+    assert result['failure_code'] == failure
+    assert fallback and checked and not commands and model.world.steps == 0
+    assert not result['operation_completed'] and not result['world_change_started']
+
+
+def _r05_rotation_window21_continuation_input():
+    # 214123 readiness167813042d3d468eac915adda1bc910a, transport rotation
+    # window21. History is reconstructed from prior saved first-six commands,
+    # not a persisted command log. Interleaved timing chose30, old dense36.
+    points = np.array([
+        [-0.00895411461337568,0.7135546121990761,-0.3377585423092504,-1.6635464795478845,1.602167882789018,1.7535829133072012,1.8147117925369307],
+        [-0.0033441046057609077,0.706427722373441,-0.33978631307572493,-1.661717426023508,1.5740939939480783,1.7713260451442183,1.8473823807762768],
+        [0.0023016876173281996,0.6997318790830639,-0.34173963147410014,-1.6590575889028398,1.5443434736515969,1.788406352298262,1.882002768687208],
+        [0.0077117317721198545,0.6936613444934667,-0.34344893208001653,-1.6556630658093574,1.5137851164749747,1.8042597367694642,1.917421824015997],
+        [0.012974293374178918,0.6882453202519421,-0.3450558482537884,-1.6515289922570875,1.4825141499597285,1.8187491410526475,1.9536037043966545],
+        [0.018213840454992983,0.6833795832927503,-0.3466657782342551,-1.6468767696244728,1.4508072131494252,1.8319857243586546,1.990226721989775],
+    ])
+    history = np.array([
+        [-0.010374243501187458,0.7152954420609633,-0.3372366386355754,-1.664392189114656,1.6098761852277235,1.7490169605796586,1.8051161412405194],
+        [-0.009673961016563992,0.7144400546603263,-0.33749352702315344,-1.663960854119952,1.6060532630668898,1.7512728347177182,1.8098866098701551],
+        [-0.00895411461337568,0.7135546121990761,-0.3377585423092504,-1.6635464795478845,1.602167882789018,1.7535829133072012,1.8147117925369307],
+    ])
+    return points, history
+
+
+def test_continued_joint_path_preserves_feasible_longer_dense_r05_rotation(monkeypatch):
+    import isaacsim_lab.phase_motion as phase_motion
+
+    points, history = _r05_rotation_window21_continuation_input()
+    dt, duration = 1 / 60, 36 / 60
+    knots = np.linspace(0., 1., len(points))
+    geometry = phase_motion.CubicSpline(knots, points, axis=0, bc_type='natural')
+    derivatives = [[q, geometry(u, 1) / duration, geometry(u, 2) / duration**2]
+                   for u, q in zip(knots, points, strict=True)]
+    derivatives[0] = [history[-1], (history[-1] - history[-2]) / dt,
+                      (history[-1] - 2*history[-2] + history[-3]) / dt**2]
+    original = phase_motion.BPoly.from_derivatives
+    expected = original(knots * duration, derivatives)(np.arange(1, 37) * dt)
+    candidates = []
+    def construct(clock, boundary):
+        candidates.append((len(clock), float(clock[-1])))
+        return original(clock, boundary)
+    monkeypatch.setattr(phase_motion.BPoly, 'from_derivatives', construct)
+    samples, clock = phase_motion.continued_joint_path(points, history, dt, .4, .8, 12000, .5,
+                                                     stop_at_end=False)
+    assert len(samples) == 36
+    assert candidates == [(len(points), .5), (len(points), .6)]
+    np.testing.assert_array_equal(samples, expected)
+    np.testing.assert_array_equal(clock, np.arange(1, 37) * dt / duration)

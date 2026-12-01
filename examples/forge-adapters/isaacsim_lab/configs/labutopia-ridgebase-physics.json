@@ -6,6 +6,24 @@
     "table": {"static_friction": 0.5, "dynamic_friction": 0.4, "restitution": 0.0}
   },
   "bodies": [{"asset_type": "reagent_bottle", "mass_kg": 0.10, "material": "glass", "hull_vertex_limit": 36, "max_convex_hulls": 32}],
+  "convex_decompositions": [
+    {
+      "asset_type": "test_tube",
+      "hull_vertex_limit": 128,
+      "max_convex_hulls": 128,
+      "error_percentage": 1.0,
+      "min_thickness": 0.0001,
+      "voxel_resolution": 2000000,
+      "shrink_wrap": true
+    }
+  ],
+  "static_collision_meshes": [
+    "/World/TubeRack/Model/test_tube_rack/group_01/_______1939",
+    "/World/TubeRack/Model/test_tube_rack/group_07/_______1943",
+    "/World/TubeRack/Model/test_tube_rack/group_09/_______1942",
+    "/World/TubeRack/Model/test_tube_rack/group_10/_______1940",
+    "/World/TubeRack/Model/test_tube_rack/group_11/_______1941"
+  ],
   "surfaces": [
     {"paths": ["/World/Ridgebase/panda_leftfinger", "/World/Ridgebase/panda_rightfinger"], "material": "finger"},
     {"paths": ["/World/table"], "material": "table"}

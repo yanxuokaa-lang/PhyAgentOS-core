@@ -33,6 +33,19 @@ def load_physics_config(path):
         for key in ("hull_vertex_limit", "max_convex_hulls"):
             if type(body[key]) is not int or body[key] < 4:
                 raise ValueError(f"invalid convex decomposition {key}")
+    for spec in value.get("convex_decompositions", ()):
+        if not spec.get("asset_type"):
+            raise ValueError("convex decomposition requires asset_type")
+        for key in ("hull_vertex_limit", "max_convex_hulls", "voxel_resolution"):
+            if type(spec[key]) is not int or spec[key] < 4:
+                raise ValueError(f"invalid convex decomposition {key}")
+        for key in ("error_percentage", "min_thickness"):
+            number = spec[key]
+            if (isinstance(number, bool) or not isinstance(number, (int, float))
+                    or not math.isfinite(number) or number < 0):
+                raise ValueError(f"invalid convex decomposition {key}")
+        if type(spec["shrink_wrap"]) is not bool:
+            raise ValueError("invalid convex decomposition shrink_wrap")
     for surface in value["surfaces"]:
         if surface["material"] not in materials or not surface["paths"]:
             raise ValueError("surface requires paths and known material")
@@ -42,6 +55,76 @@ def load_physics_config(path):
             if isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number) or number <= 0:
                 raise ValueError(f"invalid drive {key}")
     return value
+
+
+def _attach_bottle_labels(stage):
+    """Attach authored visual labels to their moving body in the session layer.
+
+    Copy the composed mesh, including UVs and material bindings, into the
+    session layer. Hide the stationary source there; the visible copy inherits
+    the rigid body transform. External source layers remain untouched.
+    """
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    attachments = []
+    cache = UsdGeom.XformCache()
+    composed = None
+    for root in stage.Traverse():
+        if root.GetAttribute("lab:asset_type").Get() != "reagent_bottle":
+            continue
+        label = root.GetChild("BottleLabel")
+        if not label:
+            continue
+        bodies = [p for p in Usd.PrimRange(root) if p.HasAPI(UsdPhysics.RigidBodyAPI)]
+        if len(bodies) != 1:
+            raise ValueError(f"bottle label requires one rigid body under {root.GetPath()}")
+        body = bodies[0]
+        path = body.GetPath().AppendChild("BottleLabel")
+        existing = stage.GetPrimAtPath(path)
+        if not existing:
+            local = cache.GetLocalToWorldTransform(label) * cache.GetLocalToWorldTransform(body).GetInverse()
+            if composed is None:
+                composed = stage.Flatten()
+            with Usd.EditContext(stage, stage.GetSessionLayer()):
+                Sdf.CreatePrimInLayer(stage.GetSessionLayer(), path.GetParentPath())
+                Sdf.CopySpec(composed, label.GetPath(), stage.GetSessionLayer(), path)
+                attached = stage.GetPrimAtPath(path)
+                xform = UsdGeom.Xformable(attached)
+                xform.ClearXformOpOrder()
+                xform.AddTransformOp(opSuffix="rigidAttachment").Set(local)
+                UsdGeom.Imageable(attached).CreateVisibilityAttr(UsdGeom.Tokens.inherited)
+                UsdGeom.Imageable(label).MakeInvisible()
+        attachments.append({"source": str(label.GetPath()), "attached": str(path),
+                            "rigid_body": str(body.GetPath())})
+    return attachments
+
+
+def _static_collision_meshes(stage, paths):
+    """Resolve explicitly configured, visible fixed supports before authoring."""
+    from pxr import UsdGeom, UsdPhysics
+
+    meshes = []
+    for path in paths:
+        prim = stage.GetPrimAtPath(path)
+        if (not prim or not prim.IsA(UsdGeom.Mesh)
+                or UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible):
+            raise ValueError(f"static collision support is not a visible mesh: {path}")
+        ancestor = prim
+        while ancestor and not ancestor.IsPseudoRoot():
+            if ancestor.HasAPI(UsdPhysics.RigidBodyAPI):
+                raise ValueError(f"static collision support belongs to a rigid body: {path}")
+            ancestor = ancestor.GetParent()
+        meshes.append(prim)
+    return meshes
+
+
+def _apply_static_collision_meshes(stage, meshes):
+    from pxr import Usd, UsdPhysics
+
+    with Usd.EditContext(stage, stage.GetSessionLayer()):
+        for prim in meshes:
+            UsdPhysics.CollisionAPI.Apply(prim).CreateCollisionEnabledAttr(True)
+            UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr("none")
 
 
 def apply_scene_physics(stage, config):
@@ -79,8 +162,20 @@ def apply_scene_physics(stage, config):
             raise ValueError(f"missing prismatic drive {spec['joint_path']}")
         drives.append((prim, spec))
 
+    decompositions = []
+    for spec in config.get("convex_decompositions", ()):
+        roots = [p for p in stage.Traverse() if p.GetAttribute("lab:asset_type").Get() == spec["asset_type"]]
+        shapes = [shape for root in roots for shape in colliders(root)
+                  if shape.IsA(UsdGeom.Mesh) and UsdGeom.Imageable(shape).ComputeVisibility() != "invisible"]
+        if not shapes:
+            raise ValueError(f"no visible mesh colliders for asset_type {spec['asset_type']}")
+        decompositions.append((shapes, spec))
+    static_meshes = _static_collision_meshes(stage, config.get("static_collision_meshes", ()))
     report = {"assumptions": config["assumptions"], "scope": "simulation_configuration",
               "bodies": [], "surfaces": [], "drives": [], "source_assets_modified": False}
+    report["label_attachments"] = _attach_bottle_labels(stage)
+    _apply_static_collision_meshes(stage, static_meshes)
+    report["static_collision_meshes"] = [str(p.GetPath()) for p in static_meshes]
     with Usd.EditContext(stage, stage.GetSessionLayer()):
         materials = {}
         for name, spec in config["materials"].items():
@@ -116,6 +211,18 @@ def apply_scene_physics(stage, config):
             report["bodies"].append({"path": str(rigid.GetPath()), "before": before,
                                      "configured_mass_kg": spec["mass_kg"],
                                      "colliders": [str(p.GetPath()) for p in shapes], "material": spec["material"]})
+        report["convex_decompositions"] = []
+        for shapes, spec in decompositions:
+            for shape in shapes:
+                UsdPhysics.MeshCollisionAPI.Apply(shape).CreateApproximationAttr("convexDecomposition")
+                convex = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(shape)
+                convex.CreateHullVertexLimitAttr(spec["hull_vertex_limit"])
+                convex.CreateMaxConvexHullsAttr(spec["max_convex_hulls"])
+                convex.CreateErrorPercentageAttr(spec["error_percentage"])
+                convex.CreateMinThicknessAttr(spec["min_thickness"])
+                convex.CreateVoxelResolutionAttr(spec["voxel_resolution"])
+                convex.CreateShrinkWrapAttr(spec["shrink_wrap"])
+            report["convex_decompositions"].append({**spec, "colliders": [str(p.GetPath()) for p in shapes]})
         for shapes, spec in surfaces:
             bind(shapes, spec["material"])
             report["surfaces"].append({"colliders": [str(p.GetPath()) for p in shapes], "material": spec["material"]})
@@ -132,7 +239,8 @@ def read_runtime_physics(report, *, rigid_factory=None):
     if rigid_factory is None:
         from isaacsim.core.prims import RigidPrim
         def rigid_factory(path):
-            return RigidPrim(prim_paths_expr=path)
+            return RigidPrim(prim_paths_expr=path, reset_xform_properties=False,
+                             prepare_contact_sensors=False)
     result = {**report, "bodies": []}
     for body in report["bodies"]:
         view = rigid_factory(body["path"])
