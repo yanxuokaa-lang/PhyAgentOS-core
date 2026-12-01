@@ -2577,18 +2577,38 @@ class IsaacPhaseMotion:
                 if not contacts():
                     raise PhaseMotionError("physical_grasp_lost", "fresh bilateral contact required for measured pour tracking")
                 start = self.joints()
-                relation = np.linalg.inv(self.tcp(start)) @ self.observed_pose(source)
+                measured = self.observed_pose(source)
+                relation = np.linalg.inv(self.tcp(start)) @ measured
+                entry_tip, entry_axis = tool_feature_errors(measured, endpoint, tool)
+                entry_aligned = entry_tip <= self.config["position_tolerance_m"] and entry_axis <= .02
+                if not entry_aligned:
+                    held_time = 0.
                 stop = min(len(points), max(1, math.ceil(progress + horizon)))
-                planned = np.asarray(points[stop - 1]["joints"])
-                expected = self.tcp(planned) @ nominal
-                goal = self._pour_corrected_joints(start, planned, expected, relation, tool, stage)
-                tracking = self.qualify([(self.tcp(goal), 0., stage)], source, relation, "pour", supported,
-                                        initial_joints=start, path_tool_frame=tool)
-                samples, clock = continued_joint_path(
-                    [history[-1], *[p["joints"] for p in tracking["steps"]]], history,
-                    self.dt, self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"],
-                    self.config["max_execution_steps"], (stop - progress) * self.dt,
-                    stop_at_end=stop == len(points))
+                speed = float(np.max(np.abs(history[-1] - history[-2]))) / self.dt
+                stationary_hold = (hold > 0. and progress >= len(points) and entry_aligned
+                                   and speed <= self.config["joint_acceleration_rad_s2"] * self.dt)
+                if stationary_hold:
+                    samples = np.repeat(history[-1][None, :], refresh, axis=0)
+                    clock = np.ones(refresh)
+                    tracking = {"start_joints": start.tolist(), "steps": [
+                        {**points[0], "joints": history[-1].tolist(), "hold_s": 0.}]}
+                else:
+                    planned = np.asarray(points[stop - 1]["joints"])
+                    expected = self.tcp(planned) @ nominal
+                    goal = self._pour_corrected_joints(start, planned, expected, relation, tool, stage)
+                    tracking = self.qualify([(self.tcp(goal), 0., stage)], source, relation, "pour", supported,
+                                            initial_joints=start, path_tool_frame=tool)
+                    samples, clock = continued_joint_path(
+                        [history[-1], *[p["joints"] for p in tracking["steps"]]], history,
+                        self.dt, self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"],
+                        self.config["max_execution_steps"], (stop - progress) * self.dt,
+                        stop_at_end=stop == len(points))
+                issued = np.vstack([history[-3:], samples])
+                velocities = np.diff(issued, axis=0) / self.dt
+                accelerations = np.diff(velocities, axis=0) / self.dt
+                if (np.max(np.abs(velocities)) > self.config["joint_velocity_rad_s"] + 1e-10
+                        or np.max(np.abs(accelerations)) > self.config["joint_acceleration_rad_s2"] + 1e-10):
+                    raise PhaseMotionError("execution_bound_reached", "measured pour continuation exceeds derivative limits")
                 if (not np.isfinite(samples).all() or np.any(samples < self.limits[:, 0])
                         or np.any(samples > self.limits[:, 1])):
                     raise PhaseMotionError("joint_limit_violation", "measured pour continuation exceeds limits")
@@ -2608,6 +2628,9 @@ class IsaacPhaseMotion:
                                                   "continuous": True} for q in samples])
                 evidence_refs.append(self._artifact("readiness", {
                     "kind": "measured_pour_stage_requalification", "stage": stage, "window": window,
+                    "simulation_time_s": float(self.world.current_time),
+                    "tracking_mode": "stationary_hold" if stationary_hold else "pose_tracking",
+                    "entry_tool_tip_error_m": entry_tip, "entry_tool_axis_error_rad": entry_axis,
                     "scene_revision": route["scene_revision"], "target": route["target"],
                     "nominal_progress": progress, "nominal_window_end": stop,
                     "captured_at": datetime.now(timezone.utc).isoformat(), "route": tracking}))
@@ -2629,6 +2652,8 @@ class IsaacPhaseMotion:
                         held_time += self.dt
                     else:
                         held_time = 0.
+                        if stationary_hold:
+                            break
                 window += 1
                 # Preserve issued-command derivatives at every geometry boundary;
                 # finishing close to rest also permits the final controller hold.
@@ -3560,6 +3585,8 @@ class IsaacPhaseMotion:
             if status == "succeeded" and not completed:
                 status, failure = "failed", "measured_postcondition_failed"
             safely_recovered = recovery is not None and status == "failed" and possession == "empty"
+            returned_to_safe_pose = safely_recovered or completed and operation in {"pour", "stir"}
+            observation_ready = safely_recovered or completed and operation == "place"
             reference = self._artifact("phase-feedback", {"operation": operation, "entity_ref": arguments["entity_ref"],
                                       "scene_revision": arguments["scene_revision"], "samples": samples,
                                       "measurements": measurements, "status": status, "failure_code": failure,
@@ -3569,8 +3596,8 @@ class IsaacPhaseMotion:
                                          if recovery is not None else {}),
                                       **({"terminal_exit_correction": terminal_exit_correction}
                                          if terminal_exit_correction is not None else {}),
-                                      "returned_to_safe_pose": safely_recovered,
-                                      "observation_ready": safely_recovered})
+                                      "returned_to_safe_pose": returned_to_safe_pose,
+                                      "observation_ready": observation_ready})
             return {"status": status if known else "unknown", "outcome_known": known,
                     "entity_ref": arguments["entity_ref"], "destination_ref": arguments.get("destination_ref"),
                     "world_change_started": changed, "operation_completed": completed and known,
@@ -3581,11 +3608,11 @@ class IsaacPhaseMotion:
                         else "isaacsim_adapter" if failure else None
                     ),
                     "object_support_state": "on_support" if supported else "lifted" if lifted else "unknown",
-                    "returned_to_safe_pose": safely_recovered or completed and operation in {"pour", "stir"},
+                    "returned_to_safe_pose": returned_to_safe_pose,
                     "release_confirmed": completed and operation == "place",
                     "retreat_completed": completed and operation == "place",
                     "clear_of_target": completed and operation == "place",
-                    "observation_ready": safely_recovered or completed and operation == "place",
+                    "observation_ready": observation_ready,
                     "requires_replan": safely_recovered,
                     "recommended_action": (
                         "refresh_perception_before_motion" if safely_recovered else "continue"

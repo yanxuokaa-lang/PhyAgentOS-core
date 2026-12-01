@@ -2474,6 +2474,8 @@ def test_known_lost_grasp_opens_and_reverses_to_observation_home(monkeypatch):
     assert result["observation_ready"] is True
     assert result["requires_replan"] is True
     assert result["recommended_action"] == "refresh_perception_before_motion"
+    assert artifacts[-1][1]["returned_to_safe_pose"] is result["returned_to_safe_pose"]
+    assert artifacts[-1][1]["observation_ready"] is result["observation_ready"]
     assert model._test_positions_ref[:7] == pytest.approx(np.zeros(7))
     assert model._test_positions_ref[7:] == pytest.approx([.04, .04])
     assert any(sample["stage"] == "recovery_retreat" for sample in artifacts[-1][1]["samples"])
@@ -3795,7 +3797,7 @@ def test_held_pour_retains_configured_preload_at_phase_entry(monkeypatch, follow
 
 
 def test_held_place_releases_after_entering_with_preload(monkeypatch):
-    model, arguments, commands, _ = _pour_correction_execution_fixture(monkeypatch)
+    model, arguments, commands, artifacts = _pour_correction_execution_fixture(monkeypatch)
     route = arguments["phase_route"]
     arguments["operation"] = route["operation"] = "place"
     route["original_return_pose"] = route["start_object_pose"]
@@ -3819,6 +3821,8 @@ def test_held_place_releases_after_entering_with_preload(monkeypatch):
     assert result["operation_completed"] is True
     assert commands[0][7:] == pytest.approx([.016, .017])
     assert commands[-1][7:] == pytest.approx([.04, .04])
+    assert result["returned_to_safe_pose"] is artifacts[-1][1]["returned_to_safe_pose"] is False
+    assert result["observation_ready"] is artifacts[-1][1]["observation_ready"] is True
 
 
 @pytest.mark.parametrize("drift,reject", [(False, False), (True, False), (True, True)])
@@ -5080,3 +5084,163 @@ def test_continued_joint_path_preserves_feasible_longer_dense_r05_rotation(monke
     assert candidates == [(len(points), .5), (len(points), .6)]
     np.testing.assert_array_equal(samples, expected)
     np.testing.assert_array_equal(clock, np.arange(1, 37) * dt / duration)
+
+
+def _stationary_pour_hold_fixture(monkeypatch):
+    model, args, commands, artifacts = _retimed_pour_execution_fixture(monkeypatch)
+    route = args['phase_route']
+    route['steps'] = [dict(route['steps'][0], hold_s=.6)]
+    model._time_phase_route(route)
+    nominal = np.asarray(route['tcp_from_object'])
+    state = {'windows': [], 'qualifications': 0, 'held_steps': 0, 'extra_tip': 0., 'extra_axis': 0.}
+
+    def body(_source):
+        # Continual sub-tolerance sensor/attachment variation remains measurable.
+        time = model.world.current_time
+        drift = pose_matrix([.003 + .00004*np.sin(time*13) + state['extra_tip'], 0., 0.],
+                            Rotation.from_euler('y', .015 + .0002*np.sin(time*11)
+                                                + state['extra_axis']).as_quat())
+        return model.tcp() @ drift @ nominal
+
+    model.body_pose = body
+    route['start_object_pose'] = body(None).tolist()
+    qualify = model.qualify
+    def counted(*positional, **kwargs):
+        state['qualifications'] += 1
+        return qualify(*positional, **kwargs)
+    model.qualify = counted
+    artifact = model._artifact
+    def capture(kind, value):
+        if value.get('kind') == 'measured_pour_stage_requalification':
+            assert value['simulation_time_s'] == model.world.current_time
+            state['windows'].append({'receipt': value, 'command_start': len(commands),
+                                     'qualifications': state['qualifications'],
+                                     'time': model.world.current_time})
+        return artifact(kind, value)
+    model._artifact = capture
+    step = model.world.step
+    def measured_step(**kwargs):
+        step(**kwargs)
+        if state['windows'] and state['windows'][-1]['receipt'].get('tracking_mode') == 'stationary_hold':
+            state['held_steps'] += 1
+    model.world.step = measured_step
+    return model, args, commands, artifacts, state
+
+
+def test_pour_stationary_hold_keeps_commands_fixed_under_small_persistent_drift(monkeypatch):
+    model, args, commands, artifacts, state = _stationary_pour_hold_fixture(monkeypatch)
+    result = model.execute(args, Event())
+    assert result['operation_completed'], result
+    holds = [w for w in state['windows'] if w['receipt'].get('tracking_mode') == 'stationary_hold']
+    assert len(holds) >= 2
+    assert state['qualifications'] == sum(w['receipt']['tracking_mode'] == 'pose_tracking'
+                                        for w in state['windows'])
+    for window in holds:
+        start = window['command_start']
+        assert commands[start][:7] == pytest.approx(commands[start-1][:7], abs=1e-14)
+        assert all(command[:7] == pytest.approx(commands[start-1][:7], abs=1e-14)
+                   for command in commands[start:start+round(.1/model.dt)])
+        receipt = window['receipt']
+        assert receipt['entry_tool_tip_error_m'] <= model.config['position_tolerance_m']
+        assert receipt['entry_tool_axis_error_rad'] <= .02
+        assert np.ptp([p['joints'] for p in receipt['route']['execution_steps']], axis=0) == pytest.approx(np.zeros(7))
+    issued = np.array([np.zeros(7), *[q[:7] for q in commands], commands[-1][:7]])
+    velocity = np.diff(issued, axis=0)/model.dt
+    acceleration = np.diff(np.vstack([np.zeros(7), velocity]), axis=0)/model.dt
+    assert np.max(np.abs(velocity)) <= model.config['joint_velocity_rad_s'] + 1e-9
+    assert np.max(np.abs(acceleration)) <= model.config['joint_acceleration_rad_s2'] + 1e-9
+    assert result['returned_to_safe_pose'] is artifacts[-1][1]['returned_to_safe_pose'] is True
+    assert result['observation_ready'] is artifacts[-1][1]['observation_ready'] is False
+
+
+@pytest.mark.parametrize('drift_kind', ['tip', 'axis'])
+def test_pour_stationary_hold_drift_exits_immediately_and_restarts_continuous_timer(monkeypatch, drift_kind):
+    from isaacsim_lab.phase_motion import tool_feature_errors
+
+    model, args, commands, artifacts, state = _stationary_pour_hold_fixture(monkeypatch)
+    step = model.world.step
+    disrupted = []
+    def disturb(**kwargs):
+        step(**kwargs)
+        if not disrupted and state['held_steps'] == 2:
+            state['extra_tip' if drift_kind == 'tip' else 'extra_axis'] = .004 if drift_kind == 'tip' else .04
+            disrupted.append(len(commands))
+    model.world.step = disturb
+    result = model.execute(args, Event())
+    assert result['operation_completed'], result
+    assert disrupted
+    following = next(w for w in state['windows'] if w['command_start'] == disrupted[0])
+    interrupted = state['windows'][state['windows'].index(following)-1]
+    elapsed = following['receipt']['simulation_time_s']-interrupted['receipt']['simulation_time_s']
+    assert elapsed == pytest.approx(2*model.dt)
+    assert elapsed < round(.1/model.dt)*model.dt
+    assert following['receipt']['tracking_mode'] == 'pose_tracking'
+    assert following['receipt']['entry_tool_tip_error_m'] > model.config['position_tolerance_m'] or following['receipt']['entry_tool_axis_error_rad'] > .02
+    route = args['phase_route']
+    endpoint = model.tcp(np.asarray(route['steps'][-1]['joints'])) @ np.asarray(route['tcp_from_object'])
+    aligned_since = None
+    records = artifacts[-1][1]['samples']
+    for sample in records:
+        tip, axis = tool_feature_errors(np.asarray(sample['object_pose']), endpoint, route['target']['tool_frame'])
+        if tip <= model.config['position_tolerance_m'] and axis <= .02:
+            if aligned_since is None:
+                aligned_since = sample['timestamp_s']
+        else:
+            aligned_since = None
+    assert aligned_since is not None
+    assert records[-1]['timestamp_s']-aligned_since >= route['steps'][0]['hold_s']-model.dt-1e-9
+    assert any(w['receipt']['tracking_mode'] == 'stationary_hold' and w['command_start'] > disrupted[0]
+               for w in state['windows'])
+    issued = np.array([np.zeros(7), *[q[:7] for q in commands], commands[-1][:7]])
+    speeds = np.diff(issued, axis=0)/model.dt
+    assert np.max(np.abs(np.diff(np.vstack([np.zeros(7), speeds]), axis=0)/model.dt)) <= model.config['joint_acceleration_rad_s2'] + 1e-9
+
+
+def test_pour_stationary_hold_waits_for_issued_velocity_to_settle(monkeypatch):
+    model, args, commands, _, state = _stationary_pour_hold_fixture(monkeypatch)
+    result = model.execute(args, Event())
+    assert result['operation_completed'], result
+    moving_aligned = []
+    for w in state['windows']:
+        i, receipt = w['command_start'], w['receipt']
+        if i < 2:
+            continue
+        speed = np.max(np.abs(commands[i-1][:7]-commands[i-2][:7]))/model.dt
+        if (receipt.get('entry_tool_tip_error_m', float('inf')) <= model.config['position_tolerance_m']
+                and receipt.get('entry_tool_axis_error_rad', float('inf')) <= .02
+                and speed > model.config['joint_acceleration_rad_s2']*model.dt):
+            moving_aligned.append(w)
+            assert receipt['tracking_mode'] == 'pose_tracking'
+        if receipt.get('tracking_mode') == 'stationary_hold':
+            assert speed <= model.config['joint_acceleration_rad_s2']*model.dt + 1e-10
+    assert moving_aligned
+
+
+@pytest.mark.parametrize('failure', ['cancelled', 'physical_grasp_lost', 'payload_collision'])
+def test_pour_stationary_hold_retains_live_cancel_contact_and_collision_checks(monkeypatch, failure):
+    model, args, commands, artifacts, state = _stationary_pour_hold_fixture(monkeypatch)
+    cancel = Event()
+    step = model.world.step
+    trigger = []
+    def interrupt(**kwargs):
+        step(**kwargs)
+        if not trigger and state['held_steps'] == 2:
+            trigger.append(len(commands))
+            if failure == 'cancelled':
+                cancel.set()
+            elif failure == 'physical_grasp_lost':
+                for sensor in model.sensors:
+                    sensor.get_current_frame = lambda: {'time': model.world.current_time, 'in_contact': False, 'contacts': []}
+            else:
+                def reject(*_args, **_kwargs):
+                    raise PhaseMotionError('payload_collision', 'fresh obstacle during stationary hold')
+                model._collisions = reject
+    model.world.step = interrupt
+    result = model.execute(args, cancel)
+    assert trigger
+    assert result['failure_code'] == failure
+    assert not result['operation_completed']
+    assert len(commands) <= trigger[0]+1
+    assert artifacts[-1][1]['failure_code'] == failure
+    assert result['returned_to_safe_pose'] is artifacts[-1][1]['returned_to_safe_pose'] is False
+    assert result['observation_ready'] is artifacts[-1][1]['observation_ready'] is False

@@ -53,6 +53,139 @@
 
 ## 最近五版本 / Latest five versions
 
+## v18.3.2 (2026-12-01 16:36) - codex
+
+### 最终验收状态 / Final acceptance state
+
+- [eval] [exp] [完成/终态] 165856同任务R05→R03六阶段6/6成功，2026-12-01 18:05:49.059743+08结算succeeded、最终empty；双瓶各150帧恒定保持，完整无字双窗9721帧视频通过核验。以下准备和中期记录保留当时语境，最终数值及限制见本版本末尾；Git交主会话发布，当前未提交推送。 / The fresh task completed all six phases, ended empty and recorded constant holds for both bottles; the complete9721-frame dual-view video passed validation. Historical preparation/interim text retains its time context. Final evidence and limits follow; publication remains parent-owned. (local)
+
+### 只读连续性诊断计划 / Read-only continuity diagnosis plan
+
+- [eval] [exp] [完成] 只读分析成功运行 `v18.3.1-r05-r03-dense-priority-2302` 的 R05 过程反馈与 readiness，将剩余 16 个近停顿区间与几何 group/window、轨迹行程对齐，区分必要工艺保持与待解释停顿；证据保存在 `out/labutopia-quality-20261201/v18.3.2-r05-continuity-review-163644`。(local)
+- [eval] [exp] [Completed] Read the successful `v18.3.1-r05-r03-dense-priority-2302` R05 process feedback and readiness, align the remaining 16 near-stop intervals with geometric groups/windows and path travel, and distinguish required process holds from unexplained pauses; preserve evidence in `out/labutopia-quality-20261201/v18.3.2-r05-continuity-review-163644`. (local)
+- [policy] [fix] [完成] 保留工艺 hold、接触、碰撞、关节速度/加速度与既有安全检查；基于实际根因由主审批准局部 Adapter 改动后，再进行单瓶实际验证。通用 Agent/Coordinator 接口与 Runtime 生命周期、取消、结算、恢复归属保持。(local)
+- [policy] [fix] [Completed] Preserve process holds, contact, collision, joint velocity/acceleration limits, and existing safety checks. Any local Adapter change and subsequent single-bottle live validation require the lead review of the measured cause; retain generic Agent/Coordinator interfaces and Runtime lifecycle, cancellation, settlement, and recovery ownership. (local)
+- [data] [docs] [完成] 本次准备仅新增计划与独立目录 metadata，记录当前 HEAD、配置/输入来源及上海时间；不新增 hash/gate，不修改生产、测试、既有报告或 CHANGELOG，不启动 Isaac、不提交推送。历史运行源码与当前仓库提交分别记录。(local)
+- [data] [docs] [Completed] This preparation adds only the plan and independent-directory metadata with the current HEAD, configuration/input sources, and Shanghai time. Add no hashes or gates; leave production, tests, prior reports, and CHANGELOG unchanged, and do not start Isaac or commit/push. Record historical runtime provenance separately from the current repository revision. (local)
+
+### 紧凑轨迹与窗口对齐执行计划 / Compact trajectory and window alignment plan
+
+- [eval] [exp] [完成] 在既有163644目录新增只读诊断脚本，复用2302的sample_stream流读R05倾倒反馈，仅保存紧凑字段；按captured_at和window=0分组对齐574窗口、3444实际命令及去重反馈，保留跨组末三命令历史。 / Add a read-only script under the existing 163644 directory, stream the R05 pour feedback with the existing sample_stream, retain compact fields only, and align 574 windows / 3444 issued commands with deduplicated feedback while preserving cross-group three-command history. (local)
+- [eval] [exp] [完成] 使用已安装独立Lula与既有base/TCP变换计算FK残差及各组末端tool误差，量化16近停顿、计划/实测行程、保持与纠偏幅度；输出diagnosis.json及简表，不安装依赖、不加载SimulationApp、不推断生产改法。 / Use installed standalone Lula and the recorded base/TCP transforms to quantify FK residuals, group endpoint tool errors, 16 near-stops, planned/measured travel, hold behavior, and correction amplitudes; save diagnosis.json and a compact table without dependency installation, SimulationApp, or production-change conclusions. (local)
+
+### 只读诊断结果与局部修复计划 / Read-only results and scoped repair plan
+
+- [eval] [exp] [完成] 163644/diagnose_r05_continuity.py流式提取3445原样本为3444唯一时刻，排除末尾同刻重复；compact-feedback.json不含selected_contacts。574窗口/3444命令/6组与反馈逐条匹配，窗口start q与前一反馈差为0；独立Lula最大FK位置残差23.169430µm、旋转2.18168143e-8rad，保留外部旧base记录差异而未拟合。 / Streamed 3445 raw samples into3444 unique timestamps, excluding the final duplicate and all per-contact blobs.574 windows/3444 commands/6 groups align exactly; standalone Lula FK retains the measured23.169430µm external-base discrepancy without fitting. (local)
+- [eval] [exp] [完成] process sample2465–2621持续到位157帧/2.616667s，tip误差0.0934008–1.675713mm、axis0.00188860–0.00565561rad，contact157/157；仍27个重资格窗口与0.07372836rad关节行程、12个0.05s近停顿。转动组实测/名义行程4.907474/2.594060rad，回正3.561495/2.594980rad，伴随实测夹持关系变化；本轮不据此删姿态检查。 / The process remains endpoint-qualified for157 frames/2.616667s with bilateral contact throughout, yet spans27 requalification windows,0.07372836rad joint travel and twelve0.05s near-stops. Rotation/uprighting travel and measured grip-relation changes are preserved without relaxing full-pose checks. (local)
+- [policy] [fix] [完成] 仅修改Adapter phase_motion.py与test_phase_motion.py：工艺hold>0、已到group末、fresh端点误差在既有2mm/.02rad且已发命令速度足够低时，使用恒定末命令保持至多refresh帧；保持原v/a、limits/workspace/sweep与每步碰撞/接触/cancel/预算检查，超差即清零连续保持时间并退出该窗口重走fresh纠偏。receipt区分stationary_hold/pose_tracking并记录入窗真实误差，不伪称IK。 / Change only the Adapter and its existing tests: once a required process hold has reached its endpoint within existing tolerances and issued-command speed is low enough, emit up to refresh constant commands through existing motion checks. Reset continuous hold time and immediately resume fresh correction on drift; distinguish stationary_hold from pose_tracking with actual entry errors. (local)
+- [eval] [fix] [完成] 复用_execute_motion既有正常完成/恢复语义，只计算一次returned_to_safe_pose与observation_ready供artifact和returned result共用；不增加回home动作、不改Runtime。先以现有真实execute fixtures覆盖小扰动保持、超差/连续计时、未减速、cancel/contact/collision及四类结算一致性，focused red/green后一次Isaac包回归；生产只改上述两文件，暂不原生启动、不提交推送。 / Share the existing normal-completion/recovery flags between the artifact and returned result without adding home motion or changing Runtime. Use existing execute fixtures for disturbance, tolerance, continuity, braking, cancellation/contact/collision and settlement consistency; run focused red/green then one full Adapter package regression, with no native run or commit/push yet. (local)
+
+- [data] [fix] [完成] hold窗口遇超差可能少于refresh帧，旧按每窗min(refresh,n)推算实际下发数会错位；在现有measured_pour_stage_requalification回执只增加入窗simulation_time_s真实模拟时刻，fixture核对采集时刻及提前退出短窗。当前全包已运行，完成后对此纯取证字段做集中回归，不重复全包。 / A hold window can stop before refresh on drift, so the former fixed-prefix alignment can overcount issued commands. Add only the true entry simulation_time_s to the existing receipt, and verify capture time and shortened windows in the fixture. The package run already in progress will finish; focused regression will cover this evidence-only addition. (local)
+- [eval] [exp] [完成] 主审将下一验证确定为同任务R05→R03双瓶：新独立目录只复制2302的11启动输入、3收尾脚本与compare_motion.py；仅替换输出路径，保持原指令、物理/运动/预算与双窗无字配置，记录HEAD101b0798、本次2文件普通diff、测试与资源，不复制旧DB/artifacts。完成准备后交主审，暂不启动/提交推送。 / The lead selected a fresh same-task R05→R03 validation. Copy only the2302 run's11 launch inputs,3 closeout scripts and compare_motion.py; rewrite run paths only and preserve instruction, physics, motion, budget and dual views without overlays. Record HEAD101b0798, the ordinary two-file diff, tests and resources; copy no old databases/artifacts and hand off without launching or publishing. (local)
+
+- [eval] [exp] [完成] 2026-12-01 16:58:56 +0800 准备唯一完整双瓶目录`out/labutopia-quality-20261201/v18.3.2-r05-r03-stationary-hold-165856`，输入仅取2302既定15文件，附当前2文件diff与验证回执；主审启动前不创建task、不加载Isaac。 / Prepare the unique dual-bottle directory from the specified15 source files, retaining the current two-file diff and validation receipts; create no task or Isaac process before lead launch. (local)
+
+### 实现与准备回执 / Implementation and preparation receipts
+
+- [policy] [fix] [完成] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py` L2580–L2611、L2631–L2633、L2655–L2656：满足既有端点公差且已减速的工艺保持使用恒定末命令；共同v/a、joint limits、workspace、sweep与真实execute每步接触/碰撞/取消检查继续生效，超差当帧退出hold并清零计时。现有窗口回执记录mode、入窗tool误差与真实simulation_time_s。 / Qualified and decelerated process holds reuse the last command through existing checks, immediately reset on drift, and expose truthful mode/error/simulation-time evidence. (local)
+- [eval] [fix] [完成] 同文件 L3588–L3589、L3599–L3600、L3611、L3615：artifact与返回值共用原有正常完成/安全恢复标志；未添加回home动作或改变Runtime归属。 / Share existing normal-completion/recovery flags between artifacts and returned results without a home action or lifecycle change. (local)
+- [eval] [exp] [完成] `examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py` L2477–L2478、L3800、L3824–L3825、L5087–L5246：真实execute fixture新增7项保持/漂移/连续计时/减速/取消/接触/碰撞用例，并增强正常pour/place、成功recover与失败unrecovered的双处flags一致性；短窗断言证明2dt即退出而非等待完整refresh。 / Add7 execute-path cases and strengthen settlement consistency assertions; short-window evidence proves exit after2dt rather than a full refresh. (local)
+
+```diff
+- goal = corrected_ik(...); tracking = qualify(...); samples = continued_joint_path(...)
++ if required_hold and endpoint_aligned and issued_speed_is_low:
++     samples = repeat(last_issued_command, refresh)
++ else:
++     goal = corrected_ik(...); tracking = qualify(...); samples = continued_joint_path(...)
++ check_existing_derivative_limits_and_full_sweep(samples)
++ receipt.update(tracking_mode=mode, simulation_time_s=world.current_time, entry_tool_errors=measured)
++ if stationary_hold and measured_endpoint_outside_tolerance: held_time = 0; break
+- artifact_flags = safely_recovered  # differed from normal-completion result
++ artifact_flags = result_flags = existing_normal_completion_or_recovery_semantics
+```
+
+- [eval] [exp] [完成] 旧实现focused red为8 failed/1 passed；保持fixture由0.35s延至0.6s以覆盖多窗后集中17 passed/305 deselected。完整Isaac Adapter包一次运行748 passed/3 skipped（125.37s）；随后只增加simulation_time_s取证字段及断言，集中再验证17 passed/305 deselected（9.85s），未冒称此增量做过第二次全包。`163644/{focused-red,focused-green,package-tests,receipt-focused-tests}.log`保留实际输出，`test-commands.txt`可复现。 / Preserve the real red/green and one package run; the evidence-only timestamp addition received the focused rerun, not an invented second package result. (local)
+- [chore] [chore] [完成] 两文件Ruff仍有HEAD原有4项（2×I001、2×E731），逐项与HEAD相同，无新增诊断；git diff --check通过。不扩改旧格式问题。 / Ruff retains the same4 pre-existing HEAD findings, with no new diagnostics; whitespace diff validation passes. (local)
+- [eval] [exp] [完成] 唯一新目录`out/labutopia-quality-20261201/v18.3.2-r05-r03-stationary-hold-165856`已备好：11启动输入+3收尾脚本+compare_motion.py共15文件，12字节相同，仅command/profile/station的10处路径替换；归一后15文件相同、PythonAST/JSON可读，指令/双窗overlayfalse/60N/0.02–0.2m/s/retain4mm/replan4不变。记录当前HEAD`101b0798911778025789d0c8d6a6e63ef9fa9ae2`与仅2文件reviewed-source.diff；未复制旧任务DB、artifacts或acceptance。 / The fresh15-file run is path-normalized identical to2302, with current HEAD plus the two-file diff and no inherited task state. (local)
+- [eval] [exp] [完成] 16:58:56+08资源只读回执：GPU空12849MiB，RAM available10GiB，swap已用13/15GiB，/home空48G、/tmp所在分区空11G；无Isaac/host/worker进程。启动命令`.venv/bin/python out/labutopia-quality-20261201/v18.3.2-r05-r03-stationary-hold-165856/launch.py`交主审，当前尚未启动。 / Record actual resource availability and absence of prior simulator processes; the prepared launcher remains unstarted for lead handoff. (local)
+- [docs] [docs] [完成] 本次仅修改上述生产/测试两文件与本月当前版本记录，诊断/准备工件留独立out目录；既有报告、CHANGELOG与其他版本原文不改，未提交/推送。原2302运动数据属于历史成功实跑；新hold行为目前仅有离线execute证据，双瓶原生效果待新任务验证。 / Preserve historical documents and distinguish prior native evidence from the new offline execute tests; no commit/push or new native success is claimed. (local)
+
+- [eval] [exp] [完成] 2026-12-01T17:03:56.934813+08:00 主审完成源码与15输入独立核对，现启动165856完整R05→R03本地原生仿真；持续检查到终态，按2302相同口径测量六阶段并生成无字全局＋腕部完整录像。 / The lead reviewed source and all15 inputs, and now launches the fresh full native R05→R03 simulation, monitoring settlement and measuring all six phases against2302 with the full overlay-free global/wrist video. (local)
+
+### 持续保持报告编写计划 / Continuous-hold report plan
+
+- [docs] [docs] [完成] 2026-12-01 17:05:09 +0800 新建`docs/forge/LABUTOPIA_CONTINUOUS_HOLD_20261201.md`，记录2302只读根因、六组指标、owner边界、hold补丁及原有flags语义纠正、原生/fixture证据分层、测试命令/结果与精确源码范围；165856于17:03:56+08由主审启动（launcher3236522），结果仍pending。仅编辑本报告与当前v18.3.2日志，不动已冻结生产/测试、配置、其他报告或CHANGELOG。 / Create the continuous-hold report with the recorded2302 cause, six-group metrics, ownership, hold and flag changes, separated native/fixture evidence, commands/results and exact source ranges. The lead launched165856 at17:03:56+08 with launcher3236522; results remain pending. Edit only this new report and the current version log, preserving frozen source/tests and all other files. (local)
+
+- [docs] [docs] [完成] 新报告`docs/forge/LABUTOPIA_CONTINUOUS_HOLD_20261201.md` L1–L129已建立：L3–L5明确165856已启动而新结果pending，L7–L54记录输入/2302六组与持续hold根因，L56–L97说明Adapter归属、恒定hold与原有flags口径，L99–L119记录分层证据和精确测试命令，L121–L129记录启动/资源与后续真实结算。原2302artifact false与returned result不一致已明确，不推导新增回home。 / Create the scoped report with historical evidence, six-group metrics, hold/flag ownership, exact regressions and the launched-but-pending native run; explicitly separate the old artifact inconsistency from any new home motion. (local)
+- [docs] [docs] [完成] 本轮文档Diff：新增129行报告；当前v18.3.2追加工作计划与已完成回执。读取核对UTF-8/成对围栏/数据表与diagnosis、原2302measured-motion一致，生产/测试diff仍逐字等于165856/reviewed-source.diff，git diff --check通过；未修改其他文件、未提交推送。 / Add the129-line report and this version's plan/receipt, validate encoding, fences and source metrics, and verify the frozen production/test diff remains exact; no other edits or publication. (local)
+
+### 新运行保持取证脚本计划 / New-run hold-analysis script plan
+
+- [data] [exp] [完成] 在165856新增独立analyze_stationary_hold.py，以本轮phase-evidence关联process反馈和readiness，再按真实simulation_time_s匹配实际窗口；复用sample_stream只留紧凑字段，排除末尾同刻重复，统计mode/实际帧数/恒定hold连续段行程、近停顿、入窗误差与contact/grasp。缺失、不匹配明确列出，不以固定refresh帧数或旧ID填补；本步仅准备/语法检查，等反馈闭合及主审通知再运行。 / Prepare an independent script using this run's phase-evidence lineage and true window simulation times, stream compact samples, and report actual mode counts, hold segments, motion and contact evidence. Missing or mismatched inputs remain explicit; no fixed refresh counts or old artifact IDs are substituted, and execution waits for closed feedback and lead notification. (local)
+- [eval] [docs] [完成] 输出hold-analysis.json/md，将新的stationary_hold窗口统计与旧163644中157帧端点合格区间分开呈现，明确二者窗口口径不同；不引入Lula/Isaac依赖或新生产机制，不读取正在写入的大反馈。 / Present new stationary-hold windows separately from the old157-frame endpoint-qualified interval, stating their different segment definitions; add no native dependency or production mechanism and do not read open feedback files. (local)
+
+- [data] [exp] [完成] 2026-12-01 17:17:47+08准备脚本`out/labutopia-quality-20261201/v18.3.2-r05-r03-stationary-hold-165856/analyze_stationary_hold.py` L1–L307：L81–L132从phase/assignment只读绑定main readiness与实际tracking refs；L134–L160单遍compact读取；L162–L208按simulation_time_s实数区间对齐下发前缀；L209–L241统计mode与保持段实测/命令行程、contact/grasp及近停顿；L244–L303生成缺失显式的JSON/Markdown。关键新增为`indices = where(entry_time < feedback_time <= next_entry_time)`，不再用`min(refresh, generated_frames)`当实际帧数。AST与`--help`通过；未运行数据分析，未读取本轮正在写的反馈。 / Prepare307lines of receipt-bound streaming and actual-time alignment, reporting mode/segment motion and evidence availability. AST and dependency import/help pass; no analysis or open-feedback read was performed. (local)
+- [docs] [docs] [完成] 报告追加L131–L144说明脚本来源绑定、时间口径和待通知运行命令；旧157帧端点合格区间与新stationary窗口明确不同。当前只新增报告/本版本日志/独立out脚本，生产和测试保持冻结，不提交推送；原生终态仍待主审。 / Add reportL131–L144 describing input lineage, timing definitions and deferred invocation; preserve the distinction between the old endpoint-qualified population and new stationary windows. Source/tests remain frozen; no commit/push and no native terminal conclusion. (local)
+
+### R05闭合倾倒阶段中期分析 / Interim analysis of the closed R05 pour
+
+- [data] [exp] [完成] 2026-12-01 17:52:57+08主审确认165856的R05 process反馈`9a526284f22d4b46af04a9b6b1dfbe40.json`闭合且成功。仅从持久task DB读取该真实成功receipt，依现有extract字段构造内存phase对象并调用已准备的analyze_phase，保存`R05-hold-analysis-interim.json`及紧凑反馈；不伪造phase-evidence/acceptance，不读取R03反馈。按真实窗口时间核验保持帧数、命令/实测行程、contact/grasp及入窗误差；若映射有误先报告，不改生产或分析脚本。结果明确partial R05 only，完整双瓶任务不作成功结论。 / The lead confirms the R05 process feedback is closed and succeeded. Read its actual persisted receipt, construct the existing extraction-shaped phase in memory, and call the prepared analyzer to save a partial R05-only result and compact samples. Do not synthesize terminal evidence or read R03 feedback; report any mapping discrepancy before changing code, and make no full-task success claim. (local)
+
+- [data] [exp] [完成] 独立输出`165856/R05-hold-analysis-interim.json` L1–L65890（1,901,966字节，L2限定partial R05 only，L65690–L65802保持段，L65858–L65887模式汇总），另保存`hold-compact-phase-00.json` 4,163,692字节，无selected_contacts大块。3427原样本排除末尾同刻1条→3426；571窗按simulation_time_s全覆盖、无重复/遗漏、issues为空：546 pose_tracking窗3276帧，25 stationary_hold窗150帧。分析脚本及生产未改；调用既有analyze_phase，不运行终态extract。 / Save a separate1.90MB partial result and4.16MB compact samples without selected-contact blobs. All3426 unique samples align to571 actual-time windows, with no coverage discrepancy; reuse the existing analyzer without modifying code or invoking terminal extraction. (local)
+- [eval] [exp] [完成] R05恒定保持为sample[2472,2622)，25窗150帧、从入口2.500000130s；命令行程0rad（含入窗仍0），实测内部行程0.000177752rad、含入窗0.000205304rad；contact/grasp/target_container_aligned均150/150。入窗tip误差0.352363–0.494159mm、axis0.005333819–0.010282921rad；实测最大关节速度0.000436306rad/s（内部），形成1个连续149差分近停顿区间。旧157帧端点合格区间并非同一选段，不作百分比结论。 / The actual stationary segment spans150frames over2.500000130s with zero commanded travel,0.000177752rad measured interior travel, and valid contact/grasp/alignment in all150samples. Entry errors stay within the reported ranges; distinguish this explicit stationary segment from the historical157-frame endpoint-qualified population. (local)
+- [docs] [docs] [完成] 本次Diff仅在当前v18.3.2追加中期分析计划/回执及独立out结果，不改成功报告、CHANGELOG、生产/测试、配置或历史记录；任务快照仍executing，R03反馈未读，完整六阶段终态仍由主审跟进。未提交推送。 / Limit this increment to the current version's interim-analysis records and local outputs; the task snapshot remains executing, R03 feedback is unread, and full six-phase settlement remains pending with the lead. No commit/push. (local)
+
+### 六阶段终态文档收尾计划 / Six-phase terminal documentation plan
+
+- [docs] [docs] [完成] 2026-12-01 18:08:07+08主审确认task_f724c6a504f94b45于18:05:49.059743+08成功，六阶段完成且最终empty。仅更新本报告、当前v18.3.2月档和CHANGELOG最新五条：依terminal-summary/phase-evidence/hold-analysis/measured-motion/motion-comparison/recovery-timeline记录原始终态、完整六指标正负比较、双瓶恒定保持、恢复及flags一致性；同口径检查launch至terminal墙钟，不声称整体加速。等待既有live-video-manifest验证passed后补录像，不重复编译。最新五条采用各canonical完整原文，保留旧2302报告、其他版本及生产冻结；UTF-8/围栏/归档一致性/diff检查后交主审发布，不预填commit、不提交推送。 / Close only this report, the current version log and Latest5 using the completed task's recorded evidence, full favorable/adverse metric comparisons, both holds, recovery and flags. Compare wall time using launch-to-terminal consistently and await the existing video's passed validation. Preserve canonical historical entries and frozen production; validate documentation and hand publication to the lead without inventing or making a commit. (local)
+
+
+### 六阶段终态与完整比较 / Terminal result and complete comparison
+
+- [eval] [exp] [完成] `terminal-summary.json`与只读DB/acceptance一致：task_f724c6a504f94b45于2026-12-01 18:05:49.059743+08 succeeded，6/6阶段成功且finalempty；R05 `tool_c49d1b98660841a6`、R03 `tool_5f3bdfa8fdaa49aa`各1次execute，均completed/outcome_known true/requires_replan false，场景:3/:6。launcher3236522/host3236523/worker3236985均退出。 / Actual settlement agrees across stores; both single Actions completed without repeating R05, and all run processes exited. (local)
+- [eval] [exp] [完成] 6个revision含初始计划、1次计预算scene-refresh恢复（1/4）与4个不计预算的证据收集/准备revision；R03旧scene process_features失败后依次observe/understand/grasp/capabilities并执行。无故障注入，task保留Query failure/replan两条历史evidence_errors，不将终态成功写成从未失败。 / The existing stale-scene continuation consumed one replan, then collected fresh evidence through four uncounted revisions before executing R03. Historical recovery messages remain; no fault injection or erased failure history. (local)
+- [eval] [exp] [完成] 六指标对照均来自`motion-comparison.json`，仅比较两次各单一完整成功阶段，保留所有不利变化；近停顿沿原<.005rad/s连续至少3interval定义，含必要hold；v/a峰值只是反馈描述，不单独证明丝滑或全面限幅。 / All six metrics compare the actual complete phases with adverse changes retained; near-stops include necessary holds, and measured peaks alone do not establish motion quality. (local)
+
+| Phase | Duration s, old → new | Joint travel rad, old → new | TCP travel m, old → new |
+|---|---:|---:|---:|
+| R05 acquire | 21.183334438 → 21.183334438 | 7.644922106 → 7.644922106 | 0.741297144 → 0.741297144 |
+| R05 process | 57.383336326 → 57.083336310 | 15.864576507 → 15.659906704 | 1.100481881 → 1.099368228 |
+| R05 place | 14.050000733 → 16.583334198 | 4.370679539 → 4.323812475 | 0.560102164 → 0.560795633 |
+| R03 acquire | 24.583334615 → 22.250001160 | 5.402477860 → 5.528268341 | 0.883281551 → 0.883384472 |
+| R03 process | 32.083335007 → 32.183335012 | 11.259165170 → 11.296773857 | 0.962813082 → 0.961173148 |
+| R03 place | 11.983333958 → 12.633333992 | 4.071113171 → 4.045834237 | 0.381536430 → 0.381113037 |
+
+| Phase | Near-stop intervals, old → new | Max measured velocity rad/s, old → new | Max measured acceleration rad/s², old → new |
+|---|---:|---:|---:|
+| R05 acquire | 4 → 4 | 0.394592265 → 0.394592265 | 0.607895788 → 0.607895788 |
+| R05 process | 16 → 4 | 0.290708527 → 0.305457099 | 0.789642252 → 0.788783945 |
+| R05 place | 4 → 4 | 0.213167656 → 0.195729722 | 0.555753650 → 0.666904380 |
+| R03 acquire | 4 → 4 | 0.339260084 → 0.330963118 | 0.547599735 → 0.614547665 |
+| R03 process | 4 → 4 | 0.396101454 → 0.393798331 | 0.786638178 → 0.791144289 |
+| R03 place | 4 → 4 | 0.324954970 → 0.308303817 | 0.499534555 → 0.579357087 |
+
+- [eval] [exp] [完成] 全阶段运动161.266675078→161.916675112s（+0.650000034），关节48.612934353→48.499517720rad，近停顿36→24。R05倾倒16→4停顿、时间57.383336326→57.083336310s、行程15.864576507→15.659906704rad；R05place慢2.533333465s/加速度+20%，R03抓取/倾倒行程及多阶段加速度增加，R03place慢0.650000034s。只支持保持段反复微调减少，不声称全面加速。 / Summed motion time rises0.65s while travel and stop count decline. R05 hold-related pauses fall, but placement slowdown and adverse R03 travel/acceleration remain explicit; no universal speedup is claimed. (local)
+- [eval] [exp] [完成] 同口径launch-receipt.launched_at→terminal_at：旧2302=3253.158544s（54m13.158544），新165856=3712.124930s（61m52.124930），增加458.966386s。旧值已重新核对而非沿用不明定义；包含规划/计算/等待，不以运动时间代替墙钟。 / Recomputed launch-to-terminal wall time increases from3253.158544s to3712.124930s under the same definition; planning and waiting are included. (local)
+- [eval] [exp] [完成] `hold-analysis.json/md`已实际完成，R05/R03均aligned且issues为空：R05 pose546窗3276帧、R03 pose297窗1782帧；两瓶stationary均25窗150帧/2.500000130s，内部/含入口命令行程均0。实测内部行程R05=.000177752227rad/R03=.000042915344rad，contact/grasp/aligned各150/150；入窗tip范围.352363–.494159mm/.079443–.107000mm，axis.005333819–.010282921rad/.000958477–.000979189rad。原qualifiedhold2.716666808/2.750000143s均保持，最大tilt.995681545/1.003101724rad。新150帧模式与旧157帧端点合格样本不是同段，不作伪百分比。 / Both recorded stationary spans issue constant commands and retain all contact/grasp/alignment samples; authoritative process holds remain unchanged. The historical geometric interval has a different boundary and is not relabeled for a percentage comparison. (local)
+- [eval] [exp] [完成] place位置误差R05 .154047838→.199838779mm、R03 .012588595→.069636983mm均变大；旋转R05 .000517693→.000662322rad、R03 .000306284→.000036596rad。实际松夹末指均约.04m且empty。原生artifact flags每瓶acquireFF/processTF/placeFT；public process/place摘要不透传这两字段，artifact/result共享语义由源码和execute fixture验证，本轮不能声称public逐项对照或新增回home。 / Preserve larger positional return errors and actual open-finger empty settlement. Native artifacts have FF/TF/FT semantics; public process/place summaries omit these flags, so shared result consistency is source/fixture evidence, not an invented public receipt comparison or home motion. (local)
+- [eval] [exp] [完成] 既有合片`R05_R03_场景与轨迹修复_全局与腕部.mp4`六段按回执次序1272/3426/996/1336/1932/759帧，总9721；H264/yuv420p2560×96060fps、162.016667s、无chapters/说明卡/叠字/新增帧、腕视角方向未变。manifest packet9721/PTS误差3.333333467e-7s/full decode0/validation passed；未重复编译。 / The full real-action video passes frame, PTS and complete decode checks with no added visual material or repeated compilation. (local)
+- [eval] [exp] [完成/主审目视] 主审亲看R05-acquire-final、R05-hold-frame、R03-hold-frame、live-first-frame、live-last-frame共5抽帧，双窗真实无文字，末帧两瓶归位/开爪、标签随瓶可见；另核对decode与帧数passed。只记录抽帧验收，不声称逐帧观看或全场绝无穿模。liquid_amount=unmeasured、transfer_verified=false，无硬件/转移量结论。 / The lead reviewed five sampled images and validation receipts, confirming the visible views, labels and final open gripper. Sampling does not imply frame-by-frame review or universal collision freedom; liquid transfer and hardware remain unverified. (local)
+
+### 文档最终范围与关键Diff / Final documentation ranges and key diff
+
+- [docs] [docs] [完成] `docs/forge/LABUTOPIA_CONTINUOUS_HOLD_20261201.md` L1–L231：L3–L5终态，L103证据分层，L121–L144实跑来源/已执行分析，L147–L155任务与恢复，L157–L187全六指标/同口径墙钟，L189–L198双瓶hold，L200–L217归位/flags/范围，L219–L231录像与主审。保留L19–L54历史2302原始诊断与L76–L95源码范围/关键diff；不修改旧2302报告。 / Update the current report with terminal evidence, full favorable/adverse comparisons, holds, flags and sampled video review while retaining its historical diagnosis and the separate old report. (local)
+
+```diff
+- 当前165856已启动，原生结果pending；保持分析仅准备，完整视频待验。
++ task_f724c6a504f94b45 succeeded，6/6且finalempty；各25窗150帧constant command。
++ R05 process近停顿16→4；总运动+0.65s、墙钟+458.966386s及不利归位/行程保留。
++ native artifact FF/TF/FT；public process/place未透传flags，不虚构逐项对比。
++ 9721帧双视角无字录像passed；主审5抽帧验收，非逐帧或全场无穿模声明。
+```
+
+- [docs] [docs] [完成] 当前v18.3.2全部已执行计划改完成；旧准备/中期文字保留时间语境。Latest5完整复制December v18.3.2及November canonical v18.3.1/v18.3.0/v18.2.2/v18.2.1，不改任何其他版本；包括v18.3.1跨月最终验收与实际Git回执原文。最终核对UTF-8、成对围栏、Latest5与归档逐块相等、archive链接、容量及git diff --check。生产/测试与本轮reviewed-source.diff仍冻结；此次无重复测试/编译/仿真。 / Complete the current executed plans and synchronize all five canonical full entries, including unchanged cross-month history. Validate encoding, fences, archive equality/links, size and whitespace while preserving frozen source and avoiding repeated runs. (local)
+- [chore] [chore] [待发布] 本轮实现、测试、报告及日志尚未提交/推送，由主会话review后在当前feature/planning-loop提交；本条不填写未来commit或推送成功。 / Publication of this version remains with the lead on the current branch; no future commit or successful push is asserted. (local)
+
 ## v18.3.1 (2026-11-30 21:24) - codex
 
 ### 变更摘要与当前状态 / Summary and current state
@@ -573,133 +706,3 @@ PYTHONPATH=examples/forge-adapters/robotwin20/src:examples/forge-adapters/robotw
 
 - Commit: `1da81fbb`; Branch: `feature/planning-loop`; 时间 / Time: 2026-11-27 15:10:56 +0800.
 - [chore] [docs] 主审确认 `git push origin feature/planning-loop` 成功，exit 0，范围 `6479a053..1da81fbb`。 / Parent confirmed successful push to `origin/feature/planning-loop`, exit 0, range `6479a053..1da81fbb`. (commit 1da81fbb)
-
-## v18.2.0 (2026-11-26 17:44) - codex
-
-### 计划与完成 / Plan and completion
-
-- [policy] [feat] [完成] 接续 2026-11-26 中断工作；relation.target 新增可选 binding_ref 和 scene.bind 直接前置参数来源，编译器保留四个 Query 依赖，Adapter 目标投影保留原 benchmark goal/subtask 及全部三个视觉实体。 / Resume the interrupted work with explicit binding evidence, four direct Queries and Adapter-owned goal projection that preserves benchmark semantics and complete scene coverage. (local)
-- [env] [feat] [完成] 新增观测关系目标 Provider，使用当前标定/点云/深度估计 block/table 支撑并核验视觉/执行对应；observed/oracle 按显式来源装配，准备解析器核对持久 Query、binding、映射、pose 与来源证据。 / Add observed block/table targets and validate current identity, geometry and persisted preparation evidence through explicit observed/oracle composition. (local)
-- [env] [fix] [完成] 最高 2 mm 顶面点带消除完整方块点云的侧面干扰，复用原点数/倾斜/污染/完整足迹限制；提取已有空闲支撑目标搜索，带来源的关系目标可用于 benchmark 语义准备。 / Select the highest observed 2 mm band using unchanged support constraints and reuse existing free-support search and provenance-bound relation targets. (local)
-- [env] [feat] [完成] 将无运动路线准备与执行能力分离，仅修改 engine 的 readiness/contact Query 能力判断；保留 Stack motion_execution_supported=False、实际 _prepare/oracle grasp 拒绝及原控制器校验。 / Separate planning-only support from execution through the Query boundary while preserving Stack motion rejection and controller validation. (local)
-- [eval] [exp] [完成] 补齐真实编译/选择/Coordinator 持久记录→Provider→artifact resolver→Preparation 贯通，覆盖不同视觉/执行身份、完整碰撞覆盖、证据漂移和几何失败；修复新测试 fixture 的先写后读与缓存变更。 / Exercise production preparation with differing identities and complete collision coverage, failure cases and corrected fixture creation/cache mutation. (local)
-- [policy] [fix] [完成] 主审发现本轮 relation.target 发布 YAML 漏同步；补齐来源和参数，保留既有 implementation_id/unknown_semantics 并同步 Runtime，新增完整相等和合法 binding 输入/严格输出回归。 / Resolve the review finding by synchronizing the published relation contract, retaining metadata and testing complete equality and normalized bound-query output. (local)
-- [eval] [exp] [完成] 保存 seed0 的真实历史 RGB-D 离线诊断：原采集 2026-11-26T09:48:52.061150Z，最高点带拟合成功，保守包络仍超过方块足迹。未启动新仿真、感知模型或 Action。 / Preserve an offline diagnostic of the original capture; top fitting succeeds but conservative envelopes still exceed support, with no new simulator, perception run or Action. (local)
-- [model] [docs] 所有权：通用层负责关系语义/依赖，Adapter 负责几何/身份/来源，Coordinator 独有任务修订/结算/恢复，Runtime/Gateway 独有执行/取消。新鲜度边界为当前 scene/observation/calibration/binding；最小贯通用例以不同视觉/执行实体准备成功，client.start=0；未新增 hash、gate 或并行状态库。 / Preserve domain and lifecycle owners and the existing evidence freshness boundary, verified through differing-identity preparation with zero starts and no new defensive mechanism. (local)
-
-### 文件变更详情 / Exact file changes
-
-- [env] [feat] [新增] `examples/forge-adapters/robotwin20/src/robotwin20_adapter/observed_relation_target.py` L1-L175：当前 binding/标定/完整映射、原目标投影、点云世界变换、最高顶面/table 支撑与来源工件。 / Implement current-binding identity projection, calibrated support geometry and source artifacts. (local)
-- [env] [refactor] [修改] `examples/forge-adapters/robotwin20/src/robotwin20_adapter/grounding.py` L605-L631、L633-L683、L713-L745、L775-L780：提取复用空闲支撑搜索，允许带来源/证据的关系目标准备，并保留普通目标策略。 / Reuse support search and provenance-bound relation targets while preserving ordinary target policy. (local)
-- [env] [feat] [修改] `examples/forge-adapters/robotwin20/src/robotwin20_adapter/persistent_deployment.py` L32、L393-L394：按 route_geometry_source 选择 observed/oracle Provider。 / Select the explicit geometry provider. (local)
-- [env] [feat] [修改] `examples/forge-adapters/robotwin20/src/robotwin20_adapter/stack_relation_inputs.py` L53-L95：观测输入核对绑定/完整映射/目标 pose/标定/点云/深度/支撑工件，oracle 保留执行身份要求。 / Validate observed evidence while preserving oracle identity requirements. (local)
-- [env] [feat] [修改] `examples/forge-adapters/robotwin20/runtime/robotwin_blocks_ranking_adapter.py` L18、L228；`examples/forge-adapters/robotwin20/runtime/robotwin_persistent_engine.py` L499：声明路线准备能力，两个准备 Query 消费该能力，实际执行能力不变。 / Declare planning capability without changing motion support. (local)
-- [policy] [feat] [修改] `examples/forge-skills/pick-place-workflow/src/pick_place_workflow/agent_planning.py` L442、L469-L500、L505、L518：可选领域 projection、证据与场景实体校验，bind 同时成为 grasp/target 依赖。 / Compile projected identities, full scene coverage and explicit binding dependencies. (local)
-- [policy] [fix] [修改] `examples/forge-skills/pick-place-workflow/src/pick_place_workflow/relation_target.py` L17、L32-L37、L49、L97；`examples/forge-skills/pick-place-workflow/contracts/relation.target.tool.yaml` L10-L14、L17、L23：同步参数来源、可选 binding 与既有发布元数据/说明。 / Synchronize runtime and published relation specifications. (local)
-- [eval] [exp] [新增] `examples/forge-adapters/robotwin20/tests/test_observed_relation_target.py` L1-L179：真实绑定、保留 benchmark 目标、非单位相机位姿、block/table、密集侧面和 11 类失败。 / Test real binding, source retention, calibrated geometry and support failure cases. (local)
-- [eval] [exp] [修改] `examples/forge-adapters/robotwin20/tests/test_stack_relation_context.py` L37-L42、L57-L396、L423-L467：真实选择/持久记录/Query 到 observed Preparation 贯通与 6 类工件漂移拒绝。 / Exercise durable production preparation and six artifact-drift cases. (local)
-- [eval] [refactor] [修改] `examples/forge-adapters/robotwin20/tests/test_stack_relation_preparation.py` L19-L26、L38-L43、L64-L65：组合 fixture 接受真实 Grounding，保留原 oracle 用例。 / Let preparation fixtures use real observed Grounding. (local)
-- [eval] [exp] [修改] `examples/forge-adapters/robotwin20/tests/test_robotwin_task_adapters.py` L199-L245；`examples/forge-adapters/robotwin20/tests/test_persistent_deployment.py` L11、L44-L45、L53、L128：验证无运动 Query/执行拒绝和显式来源装配。 / Verify planning-only entry, motion rejection and deployment source selection. (local)
-- [eval] [exp] [修改] `examples/forge-skills/pick-place-workflow/tests/test_agent_planning.py` L3-L4、L25、L372-L418；`examples/forge-skills/pick-place-workflow/tests/test_relation_target.py` L1-L17、L64-L78：projection 合法/非法值，发布完整一致性和 binding 规范输出。 / Test projected domain values and published bound-query behavior. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/114119/observed-cloud-diagnostic.json` L1-L264：源采集时间/scene/calibration、源提交/分析 HEAD、seed、原全云失败、最高点带拟合、足迹与保守世界包络；offline_saved_capture / current_scene_claim=false / motion_started=false。 / Persist traceable offline geometry measurements and execution scope. (local)
-- [docs] [docs] [修改] `docs/forge/ROBOTWIN_STACK_CONTINUATION_20261126.md` L1-L110：当前实现、所有权、依赖、配置、真实负结果和下步路线；`changelog/2026-11_part5.md` L689-L817、`CHANGELOG.md` L55-L183：完整双语条目和最近五版本同步。 / Update continuation and synchronized detailed latest-five records. (local)
-
-### 关键 Diff / Key before-and-after diff
-
-```diff
-# Domain plan / Adapter target composition
-- bind only the moving entity; relation.target independent of scene.bind
-+ preserve relation_projection.scene_entity_refs for all three observed objects
-+ scene.bind -> grasp.propose and relation.target; four direct Queries -> relation.establish
-- PersistentRelationTargetProvider(client) for all route sources
-+ ObservedRelationTargetProvider(grounding, task_name=task_name) if observed else existing oracle provider
-```
-
-```diff
-# Measured support and preparation
-- support = estimate_support(points, support_ref, policy)
-+ top = points[points[:, 2] >= points[:, 2].max() - policy.inlier_distance_m]
-+ support = estimate_support(top, support_ref, policy)
-- require relation entity identity to equal execution identity for all sources
-+ observed evidence must match the persisted binding, complete execution mapping, pose and calibration
-+ oracle evidence retains execution-identity equality
-- scene_facts always resolves benchmark target under benchmark_task_definition
-+ an explicitly registered relation target with source evidence uses its selected geometry
-```
-
-```diff
-# Planning-only Runtime capability and publication
-- if not self.task_adapter.motion_execution_supported:  # readiness/contact Queries
-+ if getattr(self.task_adapter, "route_preparation_supported", False) is not True:
-+ Stack/RGB.route_preparation_supported = True
-# Stack.motion_execution_supported remains False; _prepare/oracle grasp checks remain.
-+ relation.target optional binding_ref and scene.bind argument_source_requirements in YAML and runtime
-+ retain implementation_id/unknown_semantics in both; assert parsed YAML == runtime ToolSpec
-- calibration = _artifact_path(tmp_path, not_yet_created_ref)
-+ create fixture calibration path first; use strict artifact reads only after creation
-```
-
-### 真实离线测量与接续 / Offline measurements and continuation
-
-- [eval] [exp] 保存采集时间 **2026-11-26T09:48:52.061150Z**，scene `stack_blocks_three-0-1`，seed0；e1/e2/e3 原云 860/1095/1108 点，全云水平共识均失败；最高 2 mm 点带 458/580/600 点均通过既有支撑拟合。 / All three highest bands fit the unchanged policy after full-cloud side-face contamination is removed. (local)
-- [eval] [exp] 顶面 XY 依次为 0.06153×0.06174、0.06164×0.06242、0.05146×0.05022 m；原 camera envelope 的保守世界 Y 尺寸为 0.12980/0.12290/0.10829 m，完整足迹堆叠继续拒绝。保留原包络、阈值和原始采集新鲜度。 / Measured footprints remain smaller than conservative world envelopes, so stacking is unavailable under the unchanged full-footprint rule. (local)
-- [env] [docs] 既有 `/home/yanxu/robotwin20-runtime/stack-blocks-three/qualification-20261126-175135/old-qualification-compatibility.json` 记录 valid approved_pass，已确认旧控制器包兼容当前 sources/runtime；本轮未重跑控制器。后续先改善观测对象几何/稳定支撑，再实测 stack route/contact/stop，最后同一 AgentTask 连续三块。 / Existing controller qualification is compatible; observed geometry and stack-specific execution evidence are the remaining stages. (local)
-
-### 验证与已复现旧失败 / Validation and reproduced existing failures
-
-- [eval] [exp] 主审最终原 18 套件加 observed_relation_target / robotwin_task_adapters 共 **20 套件 564 passed in 20.99s**；覆盖 YAML/runtime equality 和新增合法 binding 回归。执行代理最终定向 relation_target/context **37 passed in 6.60s**，此前五套件 **96 passed in 6.84s**。 / Parent final review passed 564 scoped tests; implementation-agent focused validation passed 37 after contract synchronization and 96 in the preceding five-suite run. (local)
-- [eval] [exp] 主审在最后新增两个契约测试前扩大到 Adapter/Skill 两目录：**1802 passed, 15 failed, 1 skipped**。另一清单执行代理在隔离 HEAD `6be7fb35` 精确重跑同 15 项，**15 failed in 2.77s**；主审核对 `/tmp/robotwin-head-check-skfeu8qb` 的 import-proof/结果确认不是工作树导入。 / Every broad-run failure reproduces against the isolated original HEAD, with imports verified by the parent; the broad run is not green. (local)
-- [eval] [docs] 旧失败范围：persistent_task_video(1)、binding_freeze(1)、capabilities(1)、composite_manipulation(4)、full_workflow(1)、grasp_propose(2)、manipulation_prepare(1)、object_acquire(1)、persistent_runtime(1)、release_bundle(1)、task_verification_context(1)。保留这些旧 fixture、发布 schema/版本/锁和历史输出，不扩大本轮修改。 / These existing fixture, discovery, publication and release failures remain outside this observed-relation change. (local)
-- [chore] [fix] 主审对本任务全部 **15 个** 新增/修改 Python 文件执行完整 Ruff，全部通过；执行代理亦通过本轮文件 Ruff、git diff --check。Blocker/Major 已处理：发布 relation YAML 缺字段已修并加回归。 / All changed Python files pass full lint, and the review's relation-publication Major is resolved with a regression test. (local)
-- [eval] [docs] 契约/Provider 证据覆盖生产准备，外部规划/碰撞/接触/worker 由 fixture 替换；真实证据为历史采集的离线几何测量。client.start=0，未启动新仿真/感知/动作，尚无本轮 stack route/contact/stop 或三块连续执行成功证据。 / Preparation contracts and offline measurements have explicit evidence scope; stack execution qualification remains open. (local)
-
-```bash
-export PYTHONPATH=examples/forge-adapters/robotwin20/scripts:examples/forge-adapters/robotwin20/runtime:examples/forge-adapters/robotwin20/src:examples/forge-skills/pick-place-workflow/src
-test_files=(
-  tests/test_planning_dispatch.py
-  tests/test_planning_loop.py
-  tests/test_planning_task_integration.py
-  tests/test_planning_projection.py
-  tests/test_planning_source_assembly.py
-  tests/test_planning_dispatch_bootstrap.py
-  tests/test_planning_end_to_end.py
-  examples/forge-skills/pick-place-workflow/tests/test_agent_planning.py
-  examples/forge-skills/pick-place-workflow/tests/test_relation_execution.py
-  examples/forge-skills/pick-place-workflow/tests/test_relation_target.py
-  examples/forge-adapters/robotwin20/tests/test_stack_relation_context.py
-  examples/forge-adapters/robotwin20/tests/test_stack_relation_preparation.py
-  examples/forge-adapters/robotwin20/tests/test_stack_relation_execution.py
-  examples/forge-adapters/robotwin20/tests/test_persistent_host.py
-  examples/forge-adapters/robotwin20/tests/test_persistent_preparation.py
-  examples/forge-adapters/robotwin20/tests/test_persistent_deployment.py
-  examples/forge-adapters/robotwin20/tests/test_grounding.py
-  examples/forge-adapters/robotwin20/tests/test_route_inputs.py
-  examples/forge-adapters/robotwin20/tests/test_observed_relation_target.py
-  examples/forge-adapters/robotwin20/tests/test_robotwin_task_adapters.py
-)
-.venv/bin/python -m pytest -q "${test_files[@]}" --tb=short
-python_files=(
-  examples/forge-adapters/robotwin20/runtime/robotwin_blocks_ranking_adapter.py
-  examples/forge-adapters/robotwin20/runtime/robotwin_persistent_engine.py
-  examples/forge-adapters/robotwin20/src/robotwin20_adapter/observed_relation_target.py
-  examples/forge-adapters/robotwin20/src/robotwin20_adapter/grounding.py
-  examples/forge-adapters/robotwin20/src/robotwin20_adapter/persistent_deployment.py
-  examples/forge-adapters/robotwin20/src/robotwin20_adapter/stack_relation_inputs.py
-  examples/forge-adapters/robotwin20/tests/test_observed_relation_target.py
-  examples/forge-adapters/robotwin20/tests/test_stack_relation_context.py
-  examples/forge-adapters/robotwin20/tests/test_stack_relation_preparation.py
-  examples/forge-adapters/robotwin20/tests/test_robotwin_task_adapters.py
-  examples/forge-adapters/robotwin20/tests/test_persistent_deployment.py
-  examples/forge-skills/pick-place-workflow/src/pick_place_workflow/agent_planning.py
-  examples/forge-skills/pick-place-workflow/src/pick_place_workflow/relation_target.py
-  examples/forge-skills/pick-place-workflow/tests/test_agent_planning.py
-  examples/forge-skills/pick-place-workflow/tests/test_relation_target.py
-)
-.venv/bin/ruff check "${python_files[@]}"
-git diff --check
-```
-
-### Git 提交 / Git receipt
-
-- Commit: `23730d4c319604ec66fed588a2d82b48d5302d65`; Branch: `feature/planning-loop`; 时间 / Time: 2026-11-27 12:34:46 +0800.
-- [chore] [docs] 主审于 2026-11-27 12:35:50 +0800 确认 `git push origin feature/planning-loop` 成功（exit 0），推送范围 `6be7fb35..23730d4c`，远端分支 `feature/planning-loop`。 / At 2026-11-27 12:35:50 +0800, the parent confirmed successful push (exit 0) of `6be7fb35..23730d4c` to `origin/feature/planning-loop`. (commit 23730d4c)
