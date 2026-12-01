@@ -6,7 +6,7 @@
 
 ## 来源与范围 / Provenance and scope
 
-- Source commit: `e381ecace19ed724bd41625cc45e684e2b7431a4`; current branch `feature/planning-loop`, uncommitted reviewed changes.
+- 运行时源码 / Runtime source: `e381ecace19ed724bd41625cc45e684e2b7431a4` + 本轮已审补丁[reviewed-source.diff](../../out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302/reviewed-source.diff)；实现与报告发布 / Published implementation and report: `cbf09c1157ada0f52606dc0d3a44b1f0e8463ce0`，branch `feature/planning-loop`。
 - Configuration source: `out/labutopia-elevated-20261126/v18.0.4-r05-r03-evidence-recovery-143036` (successful six-stage R05→R03 run).
 - New evidence: `out/labutopia-quality-20261129/v18.2.2-scene-audit-194500`.
 - First task: `out/labutopia-quality-20261129/v18.2.2-r05-r03-scene-motion-202423`; task_5e332efca05640c8 started20:42:52 and failed20:59:19 on2026-11-29+08:00. Original artifacts and source diff are preserved.
@@ -397,4 +397,9 @@ Manifest记录packet_count=9682、PTS最大误差3.333333467×10⁻⁷s、全片
 
 最终包回归为[741 passed、3 skipped in120.56s](../../out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302/package-tests.log)，集中[7 passed、308 deselected in0.94s](../../out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302/focused-tests.log)。主会话亲读日志并复核源码与新增回归，未发现未解决Blocker/Major；七文件diff与本轮[reviewed-source.diff](../../out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302/reviewed-source.diff)逐字节相同，最终增量见[priority-update.diff](../../out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302/priority-update.diff)。完整搜索位于`phase_motion.py`L258–293（优先级L266–290），真实窗口回归位于`test_phase_motion.py`L5039–5082；早期冻结表后续位置仅顺延2行，原运行来源不改写。 / The parent reviewed final source and regressions without unresolved Blocker/Major findings. The run used the reviewed seven-file change; earlier references retain their revision context.
 
-场景证据支持8个标签随刚体、5处指定支架碰撞覆盖及实测试管参数修复；2302补齐此前缺少的两瓶六阶段真实执行证据。契约、Adapter/原生探针、真实仿真证据分开保留，公共Tool与Runtime/Coordinator生命周期未改。本次无液体、无硬件，`liquid_amount=unmeasured`、`transfer_verified=false`；不声称真实液体转移、液量准确性、所有几何任意碰撞无穿透或硬件可用，单管1950及上列不利运动结果继续保留。v18.3.1在这些范围内完成；实际Git提交与推送由主会话记录。 / Scene-specific repairs and complete simulated execution are accepted within the stated scope, without liquid-transfer, universal collision or hardware claims. Adverse tube and motion results remain visible.
+场景证据支持8个标签随刚体、5处指定支架碰撞覆盖及实测试管参数修复；2302补齐此前缺少的两瓶六阶段真实执行证据。契约、Adapter/原生探针、真实仿真证据分开保留，公共Tool与Runtime/Coordinator生命周期未改。本次无液体、无硬件，`liquid_amount=unmeasured`、`transfer_verified=false`；不声称真实液体转移、液量准确性、所有几何任意碰撞无穿透或硬件可用，单管1950及上列不利运动结果继续保留。v18.3.1在这些范围内完成；实际发布回执见下。 / Scene-specific repairs and complete simulated execution are accepted within the stated scope, without liquid-transfer, universal collision or hardware claims. Adverse tube and motion results remain visible.
+
+### Git发布回执 / Git publication receipt
+
+- 实现与报告提交 / Implementation and report commit: `cbf09c1157ada0f52606dc0d3a44b1f0e8463ce0`，`v18.3.1: [env] 修复LabUtopia场景碰撞和连续运动并完成双瓶验证`。
+- 主会话确认 / Parent-confirmed push: `git push origin feature/planning-loop` exit0，远端范围 / remote range `e381ecac..cbf09c11`，时间 / confirmed at **2026-12-01 08:02:01+08:00**。本节记录已发生的首轮发布；后续仅补文档回执，不改变2302运行来源或代码版本。 / This records the completed first publication; documentation receipt follow-up does not change the run source or code version.
