@@ -9,7 +9,7 @@ The new same-task R05→R03 simulation completed all six phases and ended empty.
 - Historical successful run: `out/labutopia-quality-20261130/v18.3.1-r05-r03-dense-priority-2302`.
 - Read-only diagnosis: `out/labutopia-quality-20261201/v18.3.2-r05-continuity-review-163644`.
 - Fresh run: `out/labutopia-quality-20261201/v18.3.2-r05-r03-stationary-hold-165856`.
-- Current source: `101b0798911778025789d0c8d6a6e63ef9fa9ae2`, branch `feature/planning-loop`, plus the two-file `165856/reviewed-source.diff`. Production and tests were frozen before launch. No new commit or push is claimed.
+- Runtime source: `101b0798911778025789d0c8d6a6e63ef9fa9ae2`, branch `feature/planning-loop`, plus the two-file `165856/reviewed-source.diff`, frozen before launch. The reviewed implementation and evidence were subsequently published as `cb4c921b61b934ef0e857deeeb360186b22e7ec1`; that publication does not rewrite the recorded runtime source.
 - Historical2302 runtime provenance remains `e381ecace19ed724bd41625cc45e684e2b7431a4` plus its saved `reviewed-source.diff`; implementation publication `cbf09c1157ada0f52606dc0d3a44b1f0e8463ce0` and later document receipt `101b0798` do not rewrite that execution provenance.
 - Historical2302 R05 pour feedback: `artifacts/labutopia/phase-feedback/bd5bdf7ef68e4600a5b5d235332ceca4.json`; main readiness: `artifacts/labutopia/readiness/9ec354ad00a742d4adf41d1ca050e119.json`.
 - Input/command/config references, Python/Lula paths, random-seed/checkpoint applicability and external-base drift are retained in `163644/metadata.json`; fresh-run configuration and source references are in `165856/metadata.json`.
@@ -226,6 +226,15 @@ The video includes all six actual action recordings in receipt order, with no ad
 
 The lead reviewed those five sampled images and confirmed the real global/wrist views, visible attached labels and the final open gripper with both bottles returned. The lead also checked decode/frame receipts. This is sampled visual review, not a claim to have watched every frame or ruled out every scene intersection.
 
-文档收尾仅修改本报告、12月当前v18.3.2与Latest5；旧2302报告和其他版本原文保留。实现源码及配置冻结，Git提交/推送交主会话，当前未填写未来提交回执。
+文档收尾仅修改本报告、12月当前v18.3.2与Latest5；旧2302报告和其他版本原文保留。主会话已发布实现与验证记录为cb4c921b，实际回执如下；本次回执文档的后续提交尚未发生，不预填。
 
-Closeout changes only this report, the current December version and Latest5. Historical reports and canonical versions remain intact; source/configuration stay frozen. Commit and push are left to the lead, with no future publication receipt invented.
+Closeout changes only this report, the current December version and Latest5. Historical reports and canonical versions remain intact. The lead published the implementation and evidence as cb4c921b; the actual receipt follows. No subsequent commit for this receipt update is asserted.
+
+
+## Published Git receipt / 实际Git发布回执
+
+- Commit: `cb4c921b61b934ef0e857deeeb360186b22e7ec1`; message: `v18.3.2: [policy] 稳定倾倒保持并完成双瓶连续运动验证`.
+- Branch: `feature/planning-loop`; git show commit time: **2026-12-01T18:16:55+08:00**.
+- `git push origin feature/planning-loop`: **exit0**, remote range `101b0798..cb4c921b`; lead confirmation: **2026-12-01 18:17:27+08:00**.
+- 165856的运行输入仍为101b0798及已保存的两文件reviewed-source.diff，未改metadata或原工件；发布commit是后续归档身份。 / The run retains101b0798 plus its saved two-file diff; metadata and original artifacts are unchanged, while cb4c921b identifies the later publication.
+- 本次仅记录上述已发生回执，文档回执后续commit由主会话处理；未另行提交或推送。 / This update records only the completed publication; any follow-up documentation commit remains with the lead and has not been invented or performed here.

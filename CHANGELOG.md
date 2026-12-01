@@ -57,7 +57,7 @@
 
 ### 最终验收状态 / Final acceptance state
 
-- [eval] [exp] [完成/终态] 165856同任务R05→R03六阶段6/6成功，2026-12-01 18:05:49.059743+08结算succeeded、最终empty；双瓶各150帧恒定保持，完整无字双窗9721帧视频通过核验。以下准备和中期记录保留当时语境，最终数值及限制见本版本末尾；Git交主会话发布，当前未提交推送。 / The fresh task completed all six phases, ended empty and recorded constant holds for both bottles; the complete9721-frame dual-view video passed validation. Historical preparation/interim text retains its time context. Final evidence and limits follow; publication remains parent-owned. (local)
+- [eval] [exp] [完成/终态] 165856同任务R05→R03六阶段6/6成功，2026-12-01 18:05:49.059743+08结算succeeded、最终empty；双瓶各150帧恒定保持，完整无字双窗9721帧视频通过核验。以下准备和中期记录保留当时语境，最终数值及限制见本版本末尾；主会话已提交并推送cb4c921b，真实回执见末节，运行时来源仍为101b0798+diff。 / The fresh task completed all six phases, ended empty and recorded constant holds for both bottles; the complete9721-frame dual-view video passed validation. Historical preparation/interim text retains its time context. The lead published cb4c921b; runtime provenance remains101b0798 plus the reviewed diff. (commit `cb4c921b`)
 
 ### 只读连续性诊断计划 / Read-only continuity diagnosis plan
 
@@ -184,7 +184,30 @@
 ```
 
 - [docs] [docs] [完成] 当前v18.3.2全部已执行计划改完成；旧准备/中期文字保留时间语境。Latest5完整复制December v18.3.2及November canonical v18.3.1/v18.3.0/v18.2.2/v18.2.1，不改任何其他版本；包括v18.3.1跨月最终验收与实际Git回执原文。最终核对UTF-8、成对围栏、Latest5与归档逐块相等、archive链接、容量及git diff --check。生产/测试与本轮reviewed-source.diff仍冻结；此次无重复测试/编译/仿真。 / Complete the current executed plans and synchronize all five canonical full entries, including unchanged cross-month history. Validate encoding, fences, archive equality/links, size and whitespace while preserving frozen source and avoiding repeated runs. (local)
-- [chore] [chore] [待发布] 本轮实现、测试、报告及日志尚未提交/推送，由主会话review后在当前feature/planning-loop提交；本条不填写未来commit或推送成功。 / Publication of this version remains with the lead on the current branch; no future commit or successful push is asserted. (local)
+- [chore] [chore] [完成/发布] 主会话已在当前feature/planning-loop提交并推送本轮实现、测试、报告及日志，commit `cb4c921b61b934ef0e857deeeb360186b22e7ec1`，实际时间/推送回执见下；本次追加回执的后续文档commit不预填。 / The lead committed and pushed this implementation and evidence on the current branch; the actual receipt follows, without inventing a subsequent documentation commit. (commit `cb4c921b`)
+
+### 发布回执同步计划 / Publication receipt synchronization plan
+
+- [docs] [docs] [完成] 2026-12-01 18:18:02+08依据主审已发生的提交/推送回执，仅同步当前v18.3.2、持续保持报告及Latest5对应完整块；记录真实commit `cb4c921b61b934ef0e857deeeb360186b22e7ec1`、git show提交时间18:16:55+08及主审推送确认18:17:27+08。明确165856运行时仍为101b0798加已审diff，发布提交不改写实验来源；保留历史准备时点、不修改生产或其他版本，不预填本次文档回执后续commit，不提交推送。 / Synchronize only the current version, its report and full Latest5 block with the actual publication receipt. Record the real commit and distinct commit/push-confirmation times, preserve101b0798 plus the reviewed runtime diff, and invent no subsequent documentation commit or publication. (local)
+
+
+### Git提交与推送回执 / Git commit and push receipt
+
+- [chore] [chore] [完成/提交] Commit: `cb4c921b61b934ef0e857deeeb360186b22e7ec1`；message: `v18.3.2: [policy] 稳定倾倒保持并完成双瓶连续运动验证`；git show实际提交时间2026-12-01T18:16:55+08:00。 / Record the actual implementation/evidence commit and its Git timestamp. (commit `cb4c921b`)
+- [chore] [chore] [完成/推送] Branch: `feature/planning-loop`；`git push origin feature/planning-loop` exit0，remote `101b0798..cb4c921b`；主审确认时间2026-12-01 18:17:27+08:00。运行时仍为101b0798+165856/reviewed-source.diff，本发布身份不改写实验来源或运行工件。 / The lead confirmed successful push on the current branch; retain the runtime base and saved patch as execution provenance, separate from publication identity. (commit `cb4c921b`)
+
+### 发布回执文档变更 / Publication receipt documentation changes
+
+- [docs] [docs] [完成] 持续保持报告L12、L229–L240：当前未提交措辞改为运行时101b+diff与后续发布cb4c的区分，追加真实commit/message/branch/提交时间/推送确认；本月L69、L196更新当前摘要/Git状态，L198–L219追加计划、真实回执与Diff；CHANGELOG L56–L210同步本版本完整块，保留其他历史及准备时点。 / Update the report and current-version status to distinguish runtime provenance from actual publication, preserving historical preparation text and other canonical versions. Replace only this full version block in Latest5. (local; implementation commit `cb4c921b`)
+
+```diff
+- Runtime101b0798 + reviewed patch; this version's publication is pending.
++ Runtime101b0798 + reviewed patch remains the execution source.
++ Published cb4c921b61b934ef0e857deeeb360186b22e7ec1 at2026-12-01T18:16:55+08:00.
++ Push exit0,101b0798..cb4c921b; lead confirmed2026-12-01 18:17:27+08:00.
+```
+
+- [docs] [docs] [完成] 仅同步已发生发布回执，UTF-8/围栏/Latest5与canonical全文/Archive链接/git diff --check核对；生产与原运行工件不变，本次文档回执未另行commit/push，未预填未来hash。 / Validate the three receipt documents while preserving production and run artifacts; no follow-up commit/push or future hash is asserted. (local)
 
 ## v18.3.1 (2026-11-30 21:24) - codex
 
