@@ -1880,6 +1880,50 @@ def test_stir_affordance_selected_far_tip_reaches_native_probe_with_public_two_e
     assert calls[0]["observation_model"]["geometry_ref"] == "artifact://labutopia/geometry/rod"
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("failure", [None, "stale", "ambiguous", "missing"])
+def test_held_stir_refresh_matches_acquired_end_after_rotation(tmp_path, reverse, failure):
+    provider, request, _, calls = _rod_working_end_execution_fixture(tmp_path)
+    assert provider.propose(request)["status"] == "available"
+    target = calls[0]["manipulation_target"]
+    visual = provider.perception
+    model_pose = np.eye(4)
+    model_pose[:3, :3] = Rotation.from_euler("z", 130., degrees=True).as_matrix()
+    model_pose[:3, 3] = [.6, -.3, 1.]
+    arguments = {**request, "process_type": "stir", "entity_ref": "entity://source",
+                 "destination_ref": "destination://beaker",
+                 "process_feature_refs": list(request["selected_process_feature_refs"])}
+    if reverse:
+        arguments["process_feature_refs"].reverse()
+    capture = visual.process_feature_sets[request["process_feature_candidate_set_ref"]]
+    for ref, local_x in [("process-feature://rod/a", -.15), ("process-feature://rod/b", .15)]:
+        # Fresh role names have swapped following the rotation.
+        current = capture["candidates"][ref][2]
+        if failure == "ambiguous":
+            local_x = .15
+        if failure == "missing":
+            local_x = -.15
+        axis = model_pose[:3, 0] * np.sign(local_x)
+        current["tip_world"] = (model_pose[:3, 3] + model_pose[:3, 0] * local_x).tolist()
+        current["axis_world"] = axis.tolist()
+    if failure == "stale":
+        capture["scene_revision"] = "old"
+    visual._bind_execution = Mock(return_value={
+        "entity://source": {"prim_path": target["entity_prim_path"], "captured_body_pose": model_pose},
+        "entity://beaker": {"prim_path": target["destination_prim_path"]},
+    })
+    kwargs = dict(observation_model=calls[0]["observation_model"], phase_route={"body_from_observed": np.eye(4)})
+    if failure:
+        expected = "current process-feature Query" if failure == "stale" else "uniquely match"
+        with pytest.raises(ValueError, match=expected):
+            visual.refresh_process(arguments, target, **kwargs)
+    else:
+        refreshed = visual.refresh_process(arguments, target, **kwargs)
+        assert refreshed["tool_frame"]["tip_offset_m"] == pytest.approx([.15, 0., 0.])
+        assert refreshed["tool_frame"]["tip_axis_local"] == pytest.approx([1., 0., 0.])
+        assert refreshed["process_frame"]["origin_m"] == [0., 0., .8]
+
+
 @pytest.mark.parametrize("mismatch", ("capture", "unknown_ref", "role"))
 def test_stir_internal_working_end_validation_preserves_lineage_and_roles(tmp_path, mismatch):
     provider, request, grasp_ref, calls = _rod_working_end_execution_fixture(tmp_path)

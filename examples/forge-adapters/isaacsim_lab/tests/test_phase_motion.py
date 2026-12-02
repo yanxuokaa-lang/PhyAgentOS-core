@@ -25,6 +25,7 @@ from isaacsim_lab.phase_motion import (
     interpolate_pose,
     lula_base_pose_from_link_world,
     measured_acquire_extraction_waypoints,
+    tool_feature_errors,
     pose_matrix,
     process_waypoints,
     smooth_joint_segment,
@@ -3365,6 +3366,40 @@ def test_stir_circle_requalification_reads_grip_after_insertion_without_commands
     assert refs
 
 
+def test_measured_circle_preserves_cartesian_targets_and_entry_derivative_bounds(monkeypatch):
+    model, arguments, _, _ = execution_fixture(monkeypatch)
+    route = arguments["phase_route"]
+    route["target"] = {"tool_frame": {"tip_offset_m": [0., 0., -.125], "tip_axis_local": [0., 0., -1.]}}
+    # The insertion error needs a separate rest-to-rest entry. Later equally spaced
+    # knots describe a smooth circle, with the qualified joint FK allowed to differ.
+    joint_circle = []
+    poses = []
+    for angle in np.linspace(0., 4 * np.pi, 160):
+        joints = model.joints().copy()
+        joints[:2] += .02 * np.array([np.cos(angle), np.sin(angle)])
+        joint_circle.append(joints)
+        pose = np.eye(4)
+        pose[:2, 3] = .009 * np.array([np.cos(angle), np.sin(angle)])
+        poses.append(pose)
+    point = dict(route["steps"][0], stage="process", hold_s=4./len(poses), attached=True)
+    route["steps"] = [dict(point, joints=joints.tolist(), target_tcp=pose.tolist())
+                      for joints, pose in zip(joint_circle, poses)]
+    def qualify(targets, source, relation, operation, supported, **kwargs):
+        tip = np.array(route["target"]["tool_frame"]["tip_offset_m"])
+        nominal = np.asarray(route["tcp_from_object"])
+        for (target, hold, stage), pose in zip(targets, poses, strict=True):
+            actual, expected = target @ relation, pose @ nominal
+            assert actual[:3, 3] + actual[:3, :3] @ tip == pytest.approx(expected[:3, 3] + expected[:3, :3] @ tip)
+        return {"start_joints": model.joints().tolist(), "steps": route["steps"]}
+    model.qualify = qualify
+    samples = np.array([model.joints(), *[x["joints"] for x in model._stir_execution_points(route, [])]])
+    duration = (len(samples) - 1) * model.dt
+    assert 4. <= duration < 15.
+    assert np.max(np.abs(np.diff(samples, axis=0))) <= model.config["joint_velocity_rad_s"] * model.dt
+    assert np.max(np.abs(np.diff(samples, n=2, axis=0))) <= model.config["joint_acceleration_rad_s2"] * model.dt**2
+    assert samples[-1] == pytest.approx(joint_circle[-1])
+
+
 def test_tool_ik_reaches_tip_and_axis_when_full_axial_angle_is_unreachable():
     from isaacsim_lab.phase_motion import local_inverse_kinematics, local_tool_inverse_kinematics
 
@@ -5415,8 +5450,9 @@ def test_pour_stationary_hold_retains_live_cancel_contact_and_collision_checks(m
 
 
 @pytest.mark.parametrize('source,distance', [('/tool', .12), ('/other', .06)])
-def test_measured_acquire_extraction_preserves_shaft_anchor_and_inputs(source, distance):
-    original = pose_matrix([.06125, -.07928, .84339], Rotation.from_euler('z', .3).as_quat())
+@pytest.mark.parametrize('tilt_deg,upright', [(0., True), (25., True), (89.99, False), (90., False)])
+def test_measured_acquire_extraction_centers_upright_shaft_at_grasp_height(source, distance, tilt_deg, upright):
+    original = pose_matrix([.06125, -.07928, .84339], Rotation.from_euler('zy', [17., tilt_deg], degrees=True).as_quat())
     observed = original.copy()
     observed[:3, :3] = Rotation.from_euler('x', 2., degrees=True).as_matrix() @ original[:3, :3]
     observed[:3, 3] += [.0002, .0015, .00005]
@@ -5434,9 +5470,14 @@ def test_measured_acquire_extraction_preserves_shaft_anchor_and_inputs(source, d
         observed, tcp, original, tool, source_motion_config(settings, source))
 
     assert len(waypoints) == 6
-    for pose, hold, stage in waypoints[:5]:
+    target = world_anchor.copy()
+    if upright:
+        target[0] = original[0, 3] + (world_anchor[2] - original[2, 3]) * np.tan(np.radians(tilt_deg))
+        target[1] = original[1, 3]
+    for fraction, (pose, hold, stage) in zip(np.linspace(.2, 1., 5), waypoints[:5]):
         body = pose @ relation
-        assert body[:3, 3] + body[:3, :3] @ anchor == pytest.approx(world_anchor, abs=1e-12)
+        expected = world_anchor + fraction * (target - world_anchor)
+        assert body[:3, 3] + body[:3, :3] @ anchor == pytest.approx(expected, abs=1e-12)
         assert hold == 0. and stage == 'lift'
     corrected = waypoints[4][0] @ relation
     lifted = waypoints[5][0] @ relation
@@ -5604,3 +5645,163 @@ def test_non_axial_acquire_keeps_original_lift_without_requalification(monkeypat
     assert calls == []
     assert commands[-1][0] == pytest.approx(.1)
     assert not any(kind == 'readiness' for kind, _ in artifacts)
+
+
+def _drifting_extraction_execution_fixture(monkeypatch, *, drift_m=.00298, failure=None, cancel=None):
+    model, arguments, commands, artifacts, calls, _ = _measured_extraction_execution_fixture(
+        monkeypatch, tilt_deg=0.)
+    positions = model._test_positions_ref
+    original = np.asarray(arguments['phase_route']['original_return_pose'])
+    base_tcp = model.tcp()
+    initial_relation = np.linalg.inv(base_tcp) @ original
+    slip = {'distance': 0., 'steps': 0, 'trigger_commands': None}
+    body_pose = model.body_pose
+    step = model.world.step
+
+    def physical_step(**kwargs):
+        step(**kwargs)
+        if calls:
+            slip['steps'] += 1
+            slip['distance'] = min(drift_m, slip['steps'] * .0002)
+    model.world.step = physical_step
+
+    def observed_pose(source):
+        if not calls:
+            return body_pose(source)
+        relation = initial_relation.copy()
+        relation[1, 3] -= slip['distance']
+        return model.tcp() @ relation
+    model.observed_pose = model.body_pose = observed_pose
+    qualify_initial = model.qualify
+
+    def qualify(waypoints, source, relation, operation, supported_pose, **kwargs):
+        if not calls:
+            return qualify_initial(waypoints, source, relation, operation, supported_pose, **kwargs)
+        slip['trigger_commands'] = len(commands)
+        calls.append({'time': model.world.current_time, 'command_count': len(commands),
+                      'relation': relation.copy(), 'supported_pose': supported_pose.copy(),
+                      'waypoints': deepcopy(waypoints), 'kwargs': deepcopy(kwargs)})
+        if failure == 'qualify':
+            raise PhaseMotionError('payload_collision', 'fresh extraction correction overlaps rack')
+        points = []
+        for pose, hold, stage in waypoints:
+            joints = np.zeros(7)
+            joints[0] = pose[2, 3] - base_tcp[2, 3]
+            joints[1:4] = Rotation.from_matrix(pose[:3, :3]).as_rotvec()
+            joints[4:6] = pose[:2, 3] - base_tcp[:2, 3]
+            points.append(dict(joints=joints.tolist(), stage=stage, hold_s=hold, allow_contact=True,
+                               attached=True, support_contact=True))
+        if cancel is not None:
+            cancel.set()
+        return {'start_joints': kwargs['initial_joints'].tolist(), 'steps': points}
+    model.qualify = qualify
+    retime = model._time_phase_route
+
+    def timed(route):
+        if len(calls) > 1 and failure == 'retime':
+            raise PhaseMotionError('payload_collision', 'retimed extraction correction overlaps rack')
+        return retime(route)
+    model._time_phase_route = timed
+
+    def collisions(joints, _source, _allow_contact, attached, relation, _support, **_kwargs):
+        if attached:
+            body = model.tcp(np.asarray(joints)) @ relation
+            if body[2, 3] - original[2, 3] > .04 and abs(body[1, 3] - original[1, 3]) > .0025:
+                raise PhaseMotionError('payload_collision', 'held shaft overlaps rack guide after4cm lift')
+    model._collisions = collisions
+    return model, arguments, commands, artifacts, calls, slip
+
+
+def test_acquire_extraction_rebinds_held_slip_before_rack_departure(monkeypatch):
+    model, arguments, commands, artifacts, calls, slip = _drifting_extraction_execution_fixture(monkeypatch)
+    before = deepcopy(arguments)
+    result = model.execute(arguments, Event())
+    assert result['status'] == 'succeeded', result
+    assert result['operation_completed'] and result['possession_state'] == 'holding'
+    assert len(calls) == 2
+    assert slip['distance'] == pytest.approx(.00298)
+    ready = [value for kind, value in artifacts if kind == 'readiness']
+    initial, rebound = ready
+    assert rebound['kind'] == 'measured_acquire_extraction_requalification'
+    assert rebound['tip_error_before_m'] > model.config['position_tolerance_m']
+    assert rebound['axis_error_before_rad'] == pytest.approx(0.)
+    assert rebound['previous_tcp_from_object'] == pytest.approx(calls[0]['relation'])
+    assert rebound['tcp_from_object'] == pytest.approx(calls[1]['relation'])
+    assert calls[1]['relation'][1, 3] < calls[0]['relation'][1, 3] - .002
+    assert calls[1]['kwargs']['initial_pose'] == pytest.approx(np.asarray(rebound['tcp_pose']))
+    assert calls[1]['kwargs']['initial_joints'] == pytest.approx(commands[calls[1]['command_count'] - 1][:7])
+    old_steps = initial['route']['execution_steps']
+    consumed = calls[1]['command_count'] - calls[0]['command_count']
+    remaining = old_steps[consumed:]
+    assert len(remaining) == len(calls[1]['waypoints'])
+    tool = arguments['phase_route']['target']['tool_frame']
+    for old, (target, hold, stage) in zip(remaining, calls[1]['waypoints'], strict=True):
+        expected = model.tcp(np.asarray(old['joints'])) @ calls[0]['relation']
+        actual = target @ calls[1]['relation']
+        assert tool_feature_errors(actual, expected, tool) == pytest.approx((0., 0.), abs=1e-12)
+        assert (hold, stage) == (old['hold_s'], old['stage'])
+    assert calls[1]['waypoints'][-1][1] == model.config['settle_s']
+    assert result['measurements']['final_tcp_position_error_m'] == pytest.approx(0., abs=1e-12)
+    assert np.linalg.norm(model.tcp()[:3, 3] - model.tcp(old_steps[-1]['joints'])[:3, 3]) > .002
+    lift = [sample for sample in artifacts[-1][1]['samples'] if sample['stage'] == 'lift']
+    assert all(sample['grasp_valid'] and sample['contact_load_valid'] for sample in lift)
+    assert arguments == before
+
+
+@pytest.mark.parametrize('drift_m', [0., .0015])
+def test_acquire_extraction_does_not_rebind_below_existing_tolerance(monkeypatch, drift_m):
+    model, arguments, _commands, artifacts, calls, _slip = _drifting_extraction_execution_fixture(
+        monkeypatch, drift_m=drift_m)
+    result = model.execute(arguments, Event())
+    assert result['status'] == 'succeeded' and result['operation_completed']
+    assert len(calls) == 1
+    assert not any(value.get('kind') == 'measured_acquire_extraction_requalification'
+                   for kind, value in artifacts if kind == 'readiness')
+
+
+@pytest.mark.parametrize('failure', ['qualify', 'retime'])
+def test_acquire_extraction_rebind_rejection_issues_no_unqualified_commands(monkeypatch, failure):
+    model, arguments, commands, artifacts, calls, slip = _drifting_extraction_execution_fixture(
+        monkeypatch, failure=failure)
+    result = model.execute(arguments, Event())
+    assert len(calls) == 2
+    assert result['status'] == 'failed' and result['failure_code'] == 'payload_collision'
+    assert result['possession_state'] == 'holding' and not result['operation_completed']
+    assert len(commands) == slip['trigger_commands'] + 1  # Existing stop command only.
+    assert commands[-1][:7] == pytest.approx(commands[-2][:7])
+    assert not any(value.get('kind') == 'measured_acquire_extraction_requalification'
+                   for kind, value in artifacts if kind == 'readiness')
+
+
+def test_acquire_extraction_rebind_cancellation_issues_no_corrected_command(monkeypatch):
+    cancel = Event()
+    model, arguments, commands, _artifacts, calls, slip = _drifting_extraction_execution_fixture(
+        monkeypatch, cancel=cancel)
+    result = model.execute(arguments, cancel)
+    assert len(calls) == 2
+    assert result['status'] == 'cancelled' and result['failure_code'] == 'cancelled'
+    assert result['possession_state'] == 'holding' and not result['operation_completed']
+    assert len(commands) == slip['trigger_commands'] + 1
+    assert commands[-1][:7] == pytest.approx(commands[-2][:7])
+
+
+def test_acquire_extraction_drift_never_bypasses_lost_bilateral_contact(monkeypatch):
+    model, arguments, commands, _artifacts, calls, slip = _drifting_extraction_execution_fixture(monkeypatch)
+    frame = model.sensors[0].get_current_frame
+    lost_at = []
+    def contact_frame():
+        if slip['distance'] > .002:
+            if not lost_at:
+                lost_at.append(len(commands))
+            return {'time': model.world.current_time, 'contacts': []}
+        return frame()
+    model.sensors = [SimpleNamespace(get_current_frame=contact_frame)] * 2
+    result = model.execute(arguments, Event())
+    assert result['status'] == 'failed' and result['failure_code'] == 'physical_grasp_lost'
+    assert not result['operation_completed'] and len(calls) == 1
+    assert lost_at
+    stopped = commands[lost_at[0] - 1][:7]
+    assert all(np.max(np.abs(command[:7])) <= np.max(np.abs(stopped)) + 1e-12
+               for command in commands[lost_at[0]:])
+    assert result['possession_state'] == 'empty'
+    assert result['returned_to_safe_pose'] and result['observation_ready']

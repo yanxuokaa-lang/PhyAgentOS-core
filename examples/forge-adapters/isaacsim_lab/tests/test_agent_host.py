@@ -74,7 +74,7 @@ def test_host_cli_explicitly_forwards_execution_mode_and_instruction(tmp_path, m
 
     async def run(**kwargs):
         received.update(kwargs)
-        return {'session_key': 'test', 'tasks': [{'task_id': 'test', 'status': 'completed'}]}
+        return {'session_key': 'test', 'tasks': [{'task_id': 'test', 'status': 'succeeded'}]}
 
     monkeypatch.setattr(agent_host, 'run_instruction', run)
     monkeypatch.setattr(agent_host.LabUtopiaProfile, 'from_json', lambda path: 'test-profile')
@@ -86,6 +86,23 @@ def test_host_cli_explicitly_forwards_execution_mode_and_instruction(tmp_path, m
     assert received['execute'] is execute
     assert received['instruction'] == instruction
     assert received['profile'] == 'test-profile'
+
+
+@pytest.mark.parametrize(('statuses', 'exit_code'), [
+    (['succeeded', 'succeeded'], 0),
+    (['failed'], 1),
+    (['succeeded', 'failed'], 1),
+    ([], 1),
+])
+def test_host_cli_exits_with_task_outcome(tmp_path, monkeypatch, statuses, exit_code):
+    from isaacsim_lab import agent_host
+
+    tasks = [{'task_id': str(index), 'status': status} for index, status in enumerate(statuses)]
+    report = {'session_key': 'test', 'tasks': tasks}
+    monkeypatch.setattr(agent_host, 'run_instruction', AsyncMock(return_value=report))
+    monkeypatch.setattr(agent_host.LabUtopiaProfile, 'from_json', lambda path: 'test-profile')
+
+    assert agent_host.main(['--profile', 'profile.json', '--workspace', str(tmp_path), 'stir']) == exit_code
 
 
 def test_host_guidance_uses_user_task_parameters_for_generic_process_actions():

@@ -234,12 +234,7 @@ def support_contact_allowed(stage, body_pose, supported_pose, tolerance):
 
 
 def measured_acquire_extraction_waypoints(observed, tcp, original, tool_frame, config):
-    """Restore the supported shaft orientation about its measured grasp height.
-
-    The centerline point at the TCP's shaft height stays fixed while the held
-    tool returns to its original supported rotation. Lift only after that
-    correction, using the same measured TCP-to-object relation throughout.
-    """
+    """Align an upright shaft with its supported centerline before vertical extraction."""
     observed = np.asarray(observed, dtype=float)
     tcp = np.asarray(tcp, dtype=float)
     original = np.asarray(original, dtype=float)
@@ -249,12 +244,21 @@ def measured_acquire_extraction_waypoints(observed, tcp, original, tool_frame, c
     tcp_in_object = (np.linalg.inv(observed) @ tcp)[:3, 3]
     anchor_local = axis * np.dot(tcp_in_object, axis)
     anchor_world = observed[:3, 3] + observed[:3, :3] @ anchor_local
+    supported_axis = original[:3, :3] @ axis
+    lateral_shift = np.zeros(2)
+    # A vertical lift can recenter a standing shaft at its measured grasp height.
+    # For a predominantly horizontal shaft, retain rotation about the measured anchor.
+    if abs(supported_axis[2]) >= np.linalg.norm(supported_axis[:2]):
+        axial_distance = (anchor_world[2] - original[2, 3]) / supported_axis[2]
+        slot_center = original[:2, 3] + axial_distance * supported_axis[:2]
+        lateral_shift = slot_center - anchor_world[:2]
     correction = Rotation.from_matrix(original[:3, :3] @ observed[:3, :3].T).as_rotvec()
     waypoints = []
     for fraction in np.linspace(.2, 1., 5):
         corrected = observed.copy()
         corrected[:3, :3] = Rotation.from_rotvec(correction * fraction).as_matrix() @ observed[:3, :3]
         corrected[:3, 3] = anchor_world - corrected[:3, :3] @ anchor_local
+        corrected[:2, 3] += fraction * lateral_shift
         waypoints.append((corrected @ np.linalg.inv(relation), 0., "lift"))
     lifted = waypoints[-1][0].copy()
     lifted[2, 3] += config["lift_distance_m"]
@@ -786,7 +790,8 @@ def local_inverse_kinematics(forward, target, seed, limits, position_tolerance):
     return result.x, bool(valid)
 
 
-def local_tool_inverse_kinematics(forward, target_body, relation, tool, seed, limits, position_tolerance):
+def local_tool_inverse_kinematics(forward, target_body, relation, tool, seed, limits, position_tolerance, *,
+                                  joint_regularization=0.):
     """Solve a cylindrical tool's tip and axis, retaining its free axial angle."""
     tip, axis = np.asarray(tool["tip_offset_m"]), np.asarray(tool["tip_axis_local"])
     wanted_tip = target_body[:3, 3] + target_body[:3, :3] @ tip
@@ -795,7 +800,10 @@ def local_tool_inverse_kinematics(forward, target_body, relation, tool, seed, li
         actual = forward(joints) @ relation
         return np.r_[10 * (actual[:3, 3] + actual[:3, :3] @ tip - wanted_tip),
                      actual[:3, :3] @ axis - wanted_axis]
-    result = least_squares(residual, np.clip(seed, limits[:, 0], limits[:, 1]),
+    def objective(joints):
+        return np.r_[residual(joints), joint_regularization * (joints - seed)]
+
+    result = least_squares(objective if joint_regularization else residual, np.clip(seed, limits[:, 0], limits[:, 1]),
                            bounds=(limits[:, 0], limits[:, 1]), max_nfev=120,
                            ftol=1e-8, xtol=1e-8, gtol=1e-8)
     actual = forward(result.x) @ relation
@@ -2155,7 +2163,8 @@ class IsaacPhaseMotion:
                 if tool_frame is not None:
                     goal, success = local_tool_inverse_kinematics(
                         self.tcp, sample @ tcp_from_object, tcp_from_object, tool_frame,
-                        joints, self.limits, self.config["position_tolerance_m"])
+                        joints, self.limits, self.config["position_tolerance_m"],
+                        **({"joint_regularization": .05} if operation == "stir" and stage == "process" else {}))
                     tool_delta = joint_delta(joints, goal)
                     if success and tool_delta > maximum_delta:
                         raise PhaseMotionError(
@@ -2198,6 +2207,8 @@ class IsaacPhaseMotion:
                 steps.append({"joints": goal.tolist(), "stage": stage, "hold_s": 0.,
                               "allow_contact": contact, "attached": attached, "support_contact": bool(support_contact),
                               **({"rotation_segment": bool(rotation_segment)} if operation == "pour" else {})})
+                if operation == "stir" and stage == "process":
+                    steps[-1]["target_tcp"] = sample.tolist()
                 joints = goal
             steps[-1]["hold_s"] += hold_s
             previous_pose = pose
@@ -2543,8 +2554,14 @@ class IsaacPhaseMotion:
                 tracking = {"start_joints": self.joints(), "steps": points}
             elif stage == "process":
                 relation = np.linalg.inv(self.tcp()) @ self.observed_pose(source)
-                targets = [(measured_feature_target(self.tcp(np.asarray(point["joints"])), nominal_relation, relation, tool),
-                            point["hold_s"], "process") for point in points]
+                targets = []
+                for point in points:
+                    # Preserve the planned circle across the new measured attachment.
+                    # Older saved routes contain only qualified joint targets.
+                    tcp = (np.asarray(point["target_tcp"]) if "target_tcp" in point
+                           else self.tcp(np.asarray(point["joints"])))
+                    targets.append((measured_feature_target(tcp, nominal_relation, relation, tool),
+                                    point["hold_s"], "process"))
                 tracking = self.qualify(targets, source, relation, "stir", np.asarray(route["original_return_pose"]), tool_frame=tool)
                 evidence_refs.append(self._artifact("readiness", {
                     "kind": "measured_stir_tracking", "scene_revision": route["scene_revision"],
@@ -2554,9 +2571,17 @@ class IsaacPhaseMotion:
             else:
                 yield from points
                 continue
-            samples = continuous_joint_path([tracking["start_joints"], *[point["joints"] for point in tracking["steps"]]],
-                self.dt, sum(point["hold_s"] for point in tracking["steps"]),
-                self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"])
+            knots = [tracking["start_joints"], *[point["joints"] for point in tracking["steps"]]]
+            holds = [point["hold_s"] for point in tracking["steps"]]
+            limits = self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"]
+            if stage == "process" and len(knots) > 2:
+                # Insertion drift makes the first correction independent of the circle spacing.
+                # Join two rest-to-rest segments so its acceleration does not slow every turn.
+                entry = continuous_joint_path(knots[:2], self.dt, holds[0], *limits)
+                circle = continuous_joint_path(knots[1:], self.dt, sum(holds[1:]), *limits, ease_endpoints=True)
+                samples = np.concatenate((entry, circle))
+            else:
+                samples = continuous_joint_path(knots, self.dt, sum(holds), *limits)
             if len(samples) > self.config["max_execution_steps"]:
                 raise PhaseMotionError("execution_bound_reached", f"continuous {stage} exceeds the execution step budget")
             if np.any(samples < self.limits[:, 0]) or np.any(samples > self.limits[:, 1]):
@@ -3070,6 +3095,22 @@ class IsaacPhaseMotion:
             "endpoint_joint_error_rad": endpoint_error,
         }
 
+    def _requalify_acquire_extraction(self, points, source, nominal_relation, relation, supported, tool):
+        """Rebind the remaining qualified shaft path without changing its world features."""
+        start = self.joints()
+        current_tcp = self.tcp(start)
+        waypoints = [
+            (measured_feature_target(self.tcp(np.asarray(point["joints"])), nominal_relation, relation, tool),
+             point["hold_s"], point["stage"])
+            for point in points
+        ]
+        tracking = self.qualify(waypoints, source, relation, "acquire", supported,
+                                initial_joints=start, initial_pose=current_tcp, path_tool_frame=tool)
+        tracking.update(operation="acquire", source_path=source, tcp_from_object=relation.tolist(),
+                        original_return_pose=supported.tolist())
+        self._time_phase_route(tracking)
+        return tracking
+
     def _execute_motion(self, arguments, cancel, record_frame, contact_window):
         from isaacsim.core.utils.types import ArticulationAction
         from pick_place_workflow.cycle_protocol import evaluate_process_feedback
@@ -3143,6 +3184,7 @@ class IsaacPhaseMotion:
         recovery = None
         terminal_exit_correction = None
         acquire_extraction_requalified = False
+        acquire_extraction_relation = None
         self.world.play()
 
         def contacts():
@@ -3305,6 +3347,35 @@ class IsaacPhaseMotion:
                         point = next(points)
                         last_goal = np.asarray(tracking["steps"][-1]["joints"])
                         acquire_extraction_requalified = True
+                        acquire_extraction_relation = grasp_relation.copy()
+                if acquire_extraction_requalified and stage == "lift":
+                    current_tcp = self.tcp()
+                    observed = self.observed_pose(source)
+                    relation = np.linalg.inv(current_tcp) @ observed
+                    nominal_tcp = self.tcp(np.asarray(point["joints"]))
+                    tool = route["target"]["tool_frame"]
+                    tip_error, axis_error = tool_feature_errors(
+                        nominal_tcp @ relation, nominal_tcp @ acquire_extraction_relation, tool)
+                    if tip_error > self.config["position_tolerance_m"] or axis_error > .02:
+                        if not contacts():
+                            raise PhaseMotionError(
+                                "physical_grasp_lost", "fresh bilateral contact required for extraction correction")
+                        remaining = list(chain((point,), points))
+                        tracking = self._requalify_acquire_extraction(
+                            remaining, source, acquire_extraction_relation, relation, supported_pose, tool)
+                        tracking_refs.append(self._artifact("readiness", {
+                            "kind": "measured_acquire_extraction_requalification",
+                            "scene_revision": route["scene_revision"], "source_path": source,
+                            "captured_at": datetime.now(timezone.utc).isoformat(),
+                            "simulation_time_s": float(self.world.current_time),
+                            "tip_error_before_m": tip_error, "axis_error_before_rad": axis_error,
+                            "observed_model_pose": observed.tolist(), "tcp_pose": current_tcp.tolist(),
+                            "previous_tcp_from_object": acquire_extraction_relation.tolist(),
+                            "tcp_from_object": relation.tolist(), "route": tracking}))
+                        points = iter(tracking["execution_steps"])
+                        point = next(points)
+                        last_goal = np.asarray(tracking["steps"][-1]["joints"])
+                        acquire_extraction_relation = relation.copy()
                 if stage in {"open", "release", "retreat"}:
                     finger_target = np.full(2, .04)
                 start = self.joints()

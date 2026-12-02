@@ -1370,14 +1370,11 @@ class LabVisualPerception:
         destination = records[destination_ref]
         candidate_set_ref = arguments.get("process_feature_candidate_set_ref")
         selected_refs = arguments.get("process_feature_refs")
-        if not isinstance(candidate_set_ref, str) or not isinstance(selected_refs, list):
+        has_selection = isinstance(candidate_set_ref, str) and isinstance(selected_refs, list)
+        if not has_selection:
             if source.get("features") is None or destination.get("features") is None:
                 raise ValueError("held preparation requires current source and destination feature evidence")
             features, destination_features = source["features"], destination["features"]
-        else:
-            features, destination_features = self._selected_feature_records(
-                candidate_set_ref, selected_refs, source["entity_ref"], destination_ref,
-            )
         if any(record["geometry_qualification"] not in {"validated_observation", "simulator_ground_truth"}
                for record in (source, destination)):
             raise ValueError("held preparation requires current source and destination feature evidence")
@@ -1390,6 +1387,29 @@ class LabVisualPerception:
                 or private[destination_ref]["prim_path"] != target["destination_prim_path"]):
             raise ValueError("current observed identities do not match the held assignment")
         model_pose = np.asarray(private[source["entity_ref"]]["captured_body_pose"]) @ np.asarray(phase_route["body_from_observed"])
+        if arguments.get("process_type") == "stir":
+            if not isinstance(candidate_set_ref, str) or not isinstance(selected_refs, list):
+                raise ValueError("held stir preparation requires the current rod endpoints and rim")
+            validation = self.validate_selection({
+                **arguments, "operation": "stir", "entity_refs": [source["entity_ref"], destination_ref],
+                "candidate_set_ref": candidate_set_ref, "selected_feature_refs": selected_refs,
+            }, working_end_selected=len(selected_refs) == 2)
+            if validation["status"] != "available":
+                raise ValueError(validation["error"])
+            # Endpoint roles can swap after a new observation of the rotated rod.
+            # Transport the acquired tip for identification, then use the new measured feature.
+            tip = np.asarray(target["tool_frame"]["tip_offset_m"])
+            expected_tip = model_pose[:3, :3] @ tip + model_pose[:3, 3]
+            candidates = self.process_feature_sets[candidate_set_ref]["candidates"]
+            matches = [ref for ref in selected_refs if candidates[ref][0] == source["entity_ref"]
+                       and np.linalg.norm(np.asarray(candidates[ref][2]["tip_world"]) - expected_tip) <= .004]
+            if len(matches) != 1:
+                raise ValueError("fresh endpoints do not uniquely match the acquired working tip")
+            selected_refs = matches + [ref for ref in selected_refs if candidates[ref][0] == destination_ref]
+        if has_selection:
+            features, destination_features = self._selected_feature_records(
+                candidate_set_ref, selected_refs, source["entity_ref"], destination_ref,
+            )
         local_from_world = np.linalg.inv(model_pose)
         local_tip = local_from_world[:3, :3] @ np.asarray(features["tip_world"]) + local_from_world[:3, 3]
         local_axis = local_from_world[:3, :3] @ np.asarray(features["axis_world"])

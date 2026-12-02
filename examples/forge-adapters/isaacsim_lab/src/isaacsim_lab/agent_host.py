@@ -259,7 +259,7 @@ def main(argv=None):
         execution_timeout_s=args.execution_timeout_s))
     print(json.dumps({"session_key": report["session_key"],
                       "tasks": [{"task_id": task["task_id"], "status": task["status"]} for task in report["tasks"]]}, ensure_ascii=False))
-    return 0 if report["tasks"] and all(task["status"] == "completed" for task in report["tasks"]) else 1
+    return 0 if report["tasks"] and all(task["status"] == "succeeded" for task in report["tasks"]) else 1
 
 
 if __name__ == "__main__":

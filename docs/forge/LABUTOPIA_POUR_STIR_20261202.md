@@ -1,8 +1,8 @@
 # LabUtopia 小幅移近、双瓶倾倒与玻璃棒搅拌续验 / Bounded placement, pour and stir continuation
 
-日期 / Date: 2026-12-02, Asia/Shanghai (UTC+8). 版本计划 / Planned version: `v18.3.4`.
+日期 / Date: 2026-12-02, Asia/Shanghai (UTC+8). 当前续验版本 / Current continuation version: `v18.3.6`.
 
-**最新 / Latest：独立stir语义修复与离线验证完成（98 passed），动态rod待回执。112835任务在2026-12-02 12:07:40+08:00仍executing：R05 completed/empty，R03 pending，rod尚无Action记录；详见第20–21节。 / Standalone-stir implementation and offline validation are complete; dynamic rod evidence is pending. The running full task remains executing at the stated snapshot.**
+**最新 / Latest**　单棒任务 143659 已在同一次无液体 Isaac 仿真中完成离架、杯内搅拌、归架松夹和后撤。实测连续逆时针 2.1841 圈，杯内 5.5667 s，归架误差 0.394 mm，最终空爪。 / The standalone rod task completed all three phases and ended with an empty gripper. [第29节 / Section 29](#run-143659)
 
 **前次085543 run终态 / Previous085543 run terminal result**
 
@@ -544,3 +544,255 @@ At the stated Asia/Shanghai timestamp, a read-only SQLite query finds one task i
 R05的三份真实闭合feedback分别为[acquire](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/artifacts/labutopia/phase-feedback/6ef030b6b66f48f69d7743e41504cbac.json)、[pour](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/artifacts/labutopia/phase-feedback/5274e750d4e64ca29419ec5262f59f78.json)、[place](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/artifacts/labutopia/phase-feedback/737ace9da01140fd985968a16a5b731c.json)。均以闭合尾部status=succeeded核对；pour的process_completed=true。照片只用于布局确认，视频文件存在本身不构成动作成功证据。本次仅记录该时间点的DB/receipt/closed-feedback事实，任务终态由父审后续实际回执补录。
 
 All three linked R05 feedback files have closed succeeded tails and the pour reports process_completed=true. Images establish layout and file existence alone does not establish motion success. This snapshot records the stated database and closed-receipt facts; the lead will provide actual terminal evidence later.
+
+## 22. 实作提交与推送回执 / Implementation commit and push receipt
+
+父审已完成实现版本的实际提交与推送。下表的commit元数据已由本地git show核对；push终态与远端核对是父审实际工具回执，本次直接引用。
+
+The lead committed and pushed the implementation. Local git show confirmed the commit metadata; the push terminal result and remote comparison below come from the lead’s actual tool receipts.
+
+| 项目 / Item | 真实回执 / Actual receipt |
+|---|---|
+| Commit | f5eec1dc984e4280dd6d5ffdb5813c3d2f5b665c |
+| Message | v18.3.4: [policy] 修复玻璃棒实测抽离并支持独立搅拌任务 |
+| Commit time | 2026-12-02T12:12:09+08:00（Asia/Shanghai） |
+| Branch / Remote | feature/planning-loop → origin/feature/planning-loop |
+| Push | 父审实际工具session 81000，terminal exit 0 / Lead’s actual tool session 81000, terminal exit 0 |
+| Remote comparison | 父审于2026-12-02 12:12:51（Asia/Shanghai）实际执行git ls-remote，远端分支与HEAD均为上述完整commit / The lead’s actual remote comparison returned this same full commit for the remote branch and HEAD |
+
+此回执确认实现版本及离线验证记录已推送。父审本次交接时，原生112835仍为executing；动态玻璃棒抓持、抽离、搅拌、归架和完整实验成功继续等待实际终态回执。该run在325c750645fa41eca1d1206e4931c190ea0b1c1a加保存的working diff上启动，原run/source provenance保持该事实。
+
+This receipt confirms publication of the implementation and offline-validation records. At this handoff the lead reports native run112835 still executing, with dynamic rod and complete-experiment acceptance pending terminal receipts. The run was launched from325c750645fa41eca1d1206e4931c190ea0b1c1a plus its saved working diff; its original run/source provenance remains unchanged.
+
+## 23. 112835真实失败终态与后处理 / Run112835 actual failure and post-processing
+
+### 23.1 任务、进程与原始证据 / Task, processes and source evidence
+
+本次run为v18.3.4-r05-r03-stir-aligned-15cm-112835，唯一任务task_d20fa877beb641f6。原[acceptance](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/acceptance.json)与只读DB记录逐字段一致；[提取终态](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/terminal-summary.json)记录task_status=failed、task_complete=false，terminal_at=2026-12-02T04:31:48.661936Z，即Asia/Shanghai的2026-12-02 12:31:48.661936+08:00。11份revision、三个Action各执行一次、故障注入0次；controller记录replans=0，按revision标志计算的initial以外预算计数为1，两种原始口径分别保留。
+
+The sole task failed at the exact persisted task timestamp above. Read-only extraction matches the acceptance task record. The run has11 revisions, one Action per subtask and no injected fault. Controller replans and the separately counted revision-budget flags retain their original meanings.
+
+[launch receipt](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/launch-receipt.json)保存父审真实launcher session43685的exit1：2026-12-02 12:32:37+08:00为父审查得终态的observed_at，未记录精确process ended_at。2026-12-02T12:35:00.409386+08:00实际/proc核对launcher108115、host108116、worker108549均不存在。原started_at、启动argv、source Git commit325c750645fa41eca1d1206e4931c190ea0b1c1a及保存的working diff保持。
+
+The launch receipt attributes the actual exit1 to the lead’s completed tool session. Its observed_at is a check time, not an invented exact process-end timestamp. A later /proc inspection finds all three original PIDs absent; launch identity and source provenance remain unchanged.
+
+### 23.2 七阶段结果与实际运动 / Seven phase outcomes and measured motion
+
+[phase evidence](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/phase-evidence.json)保留七份真实闭合feedback及录像引用；[动作摘要](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/lineage-action-summary.json)中R05/R03均completed/empty，rod为failed/acquire/holding。全部七项的receipt与闭合tail状态一致。
+
+| # | 对象 / Entity | Phase | Receipt / tail | Phase后持有 / Possession | 实测时长 / s | TCP路径 / m |
+|---|---|---|---|---|---:|---:|
+| 1 | R05 | acquire | succeeded / succeeded | holding | 21.183334438 | 0.741297144 |
+| 2 | R05 | process | succeeded / succeeded | holding | 57.083336310 | 1.099368228 |
+| 3 | R05 | place | succeeded / succeeded | empty | 16.583334198 | 0.560795633 |
+| 4 | R03 | acquire | succeeded / succeeded | holding | 22.250001160 | 0.883384472 |
+| 5 | R03 | process | succeeded / succeeded | holding | 32.183335012 | 0.961173148 |
+| 6 | R03 | place | succeeded / succeeded | empty | 12.633333992 | 0.381113037 |
+| 7 | GLASS_ROD | acquire | failed / failed | holding | 21.233334441 | 0.508251713 |
+
+两瓶pour的process_completed均true，qualified_tilt_hold分别2.716666808s与2.750000143s。R05/R03 place的return_error分别0.000199838779m与0.000069636983m，并各自empty。无液体量或混合质量测量。
+
+Both pour feedbacks meet their mechanical process criterion, and both place receipts end empty. These are no-liquid mechanical observations, with no liquid-volume or mixing-quality measurement.
+
+[rod闭合feedback](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/artifacts/labutopia/phase-feedback/089260d9d5a14bf090f3f50259728502.json)明确failure_code=payload_collision，碰撞对象为/World/TubeRack/Model/test_tube_rack/group_07/_______1943；returned_to_safe_pose=false、observation_ready=false、possession_state=holding。没有rod process或place的执行回执。
+
+The rod acquisition fails against the named rack element and retains the rod. No stir process or rod-place receipt exists; the run does not complete stirring or rod return.
+
+[measure结果](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/phase-motion-measurements.json)按递增timestamp去除重复bookkeeping：rod acquire共1277原始样本、1275递增样本、21.233334441s；其中lift阶段308个递增样本全部grasp_valid/contact_load_valid=true，attachment_peak_m=0.002979789022。lift阶段object Z由0.8434266448020933m到0.887848377227783m，阶段首末ΔZ=0.0444217324256897m（44.421732426mm）。这与feedback的return_error_m=0.04457760204009917是不同指标和边界；return_error不作为纯Z抬升量。rod acquire整体TCP路径0.508251713m，最大实测关节速度0.270037637rad/s、加速度0.385808904rad/s²。
+
+Motion measurements use the first sample of each increasing timestamp. The lift-stage Z difference is44.421732426mm between its stated first/last object poses, distinct from the44.577602040mm return-error metric. All308 retained lift samples report grasp/contact validity, with a2.979789mm peak attachment error. These recorded values describe the failed attempt, not successful extraction.
+
+### 23.3 实际后处理命令与回执 / Actual post-processing commands and receipts
+
+四脚本按以下顺序真实执行；完整argv、Asia/Shanghai起迄、elapsed、exit和各自stdout/stderr文件均保存在[postprocessing receipts](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/postprocessing-receipts.json)。外层实际工具session60537最终exit0；仅设置PYTHONDONTWRITEBYTECODE=1，不启动仿真。
+
+```bash
+.venv/bin/python out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/extract_terminal_evidence.py
+.venv/bin/python out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/measure_phase_motion.py --source out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835 --output out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/phase-motion-measurements.json
+.venv/bin/python out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/analyze_stir_feedback.py
+.venv/bin/python out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/compile_live_video.py
+```
+
+| 顺序 / Order | Script | 2026-12-02开始 / Start +08:00 | 结束 / End +08:00 | Exit |
+|---|---|---|---|---:|
+| 1 | extract_terminal_evidence.py | 12:35:37.893234 | 12:35:37.958294 | 0 |
+| 2 | measure_phase_motion.py | 12:35:37.958585 | 12:35:42.471524 | 0 |
+| 3 | analyze_stir_feedback.py | 12:35:42.471832 | 12:35:42.985752 | 0 |
+| 4 | compile_live_video.py | 12:35:42.986042 | 12:38:04.468657 | 0 |
+
+[stir analysis](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/stir-analysis.json)实际输出status=pending、stir_phases=0、issues=["No closed stir process phase was available"]。这是无stir过程回馈的分析结果；任务本身已终态failed，不是仍执行中。未改变原feedback/DB/acceptance、run输入、source snapshot或运行安全设置，未重跑pytest。
+
+The stir analyzer exits0 while reporting zero closed stir-process phases. Its pending analysis status means there is no stir feedback to evaluate; it does not change the task’s failed terminal status. Original evidence and runtime inputs are preserved.
+
+### 23.4 最终双视角录像与证据边界 / Final dual-view video and evidence boundary
+
+- [112835失败run双视角动作合辑](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/R05_R03_倾倒搅拌归架_全局与腕部.mp4)
+- [首帧 / First frame](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/live-first-frame.png)；[末帧 / Last frame](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/live-last-frame.png)
+- [视频manifest](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/live-video-manifest.json)；[完整解码log](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/live-video-full-decode.log)
+
+合辑保留本任务全部7段真实phase录像，10996帧、183.266666667s、2560×960、60fps、H.264/yuv420p，无新增字幕、说明卡、片头片尾或额外帧，腕部方向保持。manifest记录packet_count=expected_frames=10996、PTS最大误差3.333333467026023e-7s、完整解码exit0、validation=passed。父审已目视末帧：全局＋腕部双视角，杆仍被夹持且位于架孔中，与failed/holding一致；本执行器也读取了首末图，未据静帧推断完整运动成功。
+
+The compilation preserves all seven recorded clips in receipt order. Frame count, packet timing and full decoding pass. The lead’s last-frame review shows the rod still held at the rack, consistent with the terminal receipts. Video encoding success is separate from experiment success.
+
+先前795 passed/3 skipped是Isaac Adapter旧修复范围的离线证据，本次98 passed是generic单棒语义修复的no-motion证据；两者均不证明本run动态rod成功。实现commit f5eec1dc已推送，但该run仍以原启动source/working diff为准。本节收尾真实失败，不宣称搅拌、归架或完整实验完成；后续抽离修正由父审另立版本审查，本批不启动新native或commit/push。
+
+The795/3 and98 results remain scoped offline evidence. The pushed implementation commit does not rewrite this run’s original source provenance. This section closes the actual failed experiment; the lead owns any separately reviewed follow-up implementation and launch.
+
+## 24. v18.3.5单棒抽离修复与唯一原生启动 / Single-rod extraction correction and unique native launch
+
+### 24.1 已观察故障与本次修复范围 / Observed failure and correction scope
+
+上一轮112835的rod lift记录2.979789mm夹内关系峰值漂移，随后与rack碰撞；308个递增lift样本仍报告grasp_valid/contact_load_valid=true。此次修复针对该实际几何问题：已资格的世界棒尖/轴路径保持，lift每条命令前读取fresh夹内关系，超过现有2mm位置或0.02rad轴误差时，重新资格并计时剩余抽离命令。新命令、末目标与参考关系仅在资格及计时都成功后替换，保留原顺序、hold和失败处理。
+
+The previous failed lift records a2.979789mm attachment drift while retained samples still report valid grasp and contact. The correction preserves the qualified world tip/axis path and uses the fresh attachment before each lift command. At the existing tolerances it requalifies and retimes only the remaining commands, replacing them only after both operations succeed.
+
+实现仅在Isaac Adapter：phase_motion.py新增46行，私有helper L3073–L3087、参考关系L3162、执行中纠偏L3325–L3353；test_phase_motion.py新增161行，导入L28、真实execute漂移fixture L5610–L5673、行为与失败测试L5675–L5767。原非轴向路径、2mm/0.02rad容差、碰撞、接触与取消处理保留。generic任务语义、Provider seam及Runtime/Coordinator的生命周期、取消、恢复与结算归属不变；主审已报告source review无Blocker/Major。
+
+The source change belongs to Adapter geometry and execution. Generic semantics, provider boundaries and lifecycle ownership remain unchanged. Tests exercise the real execution fixture, measured slip, unchanged feature endpoints/holds, below-tolerance behavior, rejected qualification/timing, cancellation and lost contact. The lead reports no Blocker or Major source-review findings.
+
+### 24.2 离线验证与来源修正 / Offline validation and corrected attribution
+
+| 验证 / Validation | 实际来源 / Actual source | 结果 / Result |
+|---|---|---|
+| 定向执行测试 / Focused execution | extraction_executor实际session69091原终态 / Executor's original terminal receipt | exit0；14 passed、353 deselected in5.31s |
+| 首轮全Adapter / First full Adapter suite | extraction_executor实际session15443；两次恢复均Unknown process id / Both recovery attempts lost the terminal receipt | exit/result均unknown；不投影为running或passed / Outcome remains unknown |
+| 必要重跑 / Necessary replacement run | 实际session8987；保存的subprocess receipt与pytest log / Actual terminal receipt and persisted output | exit0；802 passed、3 skipped in128.94s |
+
+重跑真实起迄为2026-12-02T12:59:05.967145+08:00至13:01:15.932125+08:00、pytest PID212805。完整argv、PYTHONPATH、起迄和exit保存于[adapter-tests-receipt.json](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/adapter-tests-receipt.json)，[adapter-tests.log](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/adapter-tests.log)末行为实际802/3结果。未重放已完成工具session，也未从进程缺席或cache推断测试成功。
+
+The persisted receipt and pytest summary establish the replacement run's successful offline result and exact timing. The unrecoverable first attempt stays unknown, and the focused test is attributed to its actual executor.
+
+```bash
+env PYTHONPATH=.:examples/forge-adapters/isaacsim_lab/src:examples/forge-skills/pick-place-workflow/src:examples/forge-adapters/robotwin20/src .venv/bin/python -m pytest examples/forge-adapters/isaacsim_lab/tests -q
+```
+
+### 24.3 单棒任务、场景与source来源 / Standalone task, scene and source provenance
+
+新run为[v18.3.5-glass-rod-stir-15cm-124635](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/metadata.json)，仅请求stir_glass_rod且depends_on=[]：抓取GLASS_ROD，在BEAKER按radius_m=0.009、depth_m=0.04、turns=2.0、duration_s=4.0、direction=ccw搅拌，再归原架位、松夹后撤并以empty结束。不创建瓶子倾倒子任务。17份准备输入沿用已审阅配置；rack与rod仅沿世界−X共移15cm，不左右移动，物理、相机、碰撞、接触及运动设置保持。
+
+The new task requests only rod acquisition, the specified stir and original-slot return with release/retreat and final empty possession. It preserves the reviewed15cm layout and runtime settings. No bottle-pour subtask is requested.
+
+[source-changes.diff](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/source-changes.diff)记录真实HEAD f5eec1dc984e4280dd6d5ffdb5813c3d2f5b665c加上述两文件working-tree diff，共247行、14,107bytes。v18.3.5实现此时尚未提交；该HEAD不能表述为已提交的v18.3.5实现。原112835仍保留其325c750645fa41eca1d1206e4931c190ea0b1c1a加原working diff，不用本次source重写历史run。
+
+Source provenance is the actual repository HEAD plus the saved scoped working diff, not a committed18.3.5 implementation. The prior run retains its own original launch provenance.
+
+### 24.4 唯一原生启动实录 / Unique native-launch record
+
+主审实际工具session28549于2026-12-02T13:06:49.928162+08:00启动下列argv，普通subprocess wrapper将真实launcher进程状态持续保存在[launch-receipt.json](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/launch-receipt.json)。本执行器只读该回执，没有重写或另行启动。
+
+```bash
+/home/yanxu/PhyAgentOS-forge/.venv/bin/python -u /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/launch.py
+```
+
+| 2026-12-02T13:08:35.518593+08:00快照 / Snapshot | 实际值 / Observed value |
+|---|---|
+| launch receipt | status=running；ended_at=null；exit_code=null |
+| launcher | PID221271存在；argv指向本run的launch.py / Present, with this run's launch argv |
+| host | launcher直接子进程PID221272存在；本run的host_with_replay_timeout.py / Present direct child with this run's host argv |
+| worker | 本次launcher父子树快照尚未列出worker / No worker appears in this process-tree snapshot |
+| 原生终态与后处理 / Native terminal and post-processing | 本run尚无acceptance.json、terminal-summary.json、postprocessing-receipts.json或最终合辑 / These output files are absent at this snapshot |
+
+metadata根status=prepared为启动前准备记录；本节运行状态来自实际launch receipt及带时间的/proc快照。当前只确认原生启动，acquire/process/place、实际搅拌指标、归架松夹后撤与最终empty均待真实回执；无液体量或混合质量结论。主审继续管理该唯一进程及其终态，后处理尚未执行。
+
+The metadata root retains its preparation snapshot. This section's live state comes from the actual launch receipt and timed process inspection. Dynamic phase completion, stir measurements, return/release/retreat and final empty possession remain pending actual receipts. The lead owns the existing process and terminal follow-up; post-processing has not run.
+
+## 25. RUN5未知中断与RUN6 detached续开 / Unknown RUN5 interruption and detached RUN6 continuation
+
+### 25.1 124635中断事实与未知边界 / Interruption facts and unknown outcome
+
+主审于2026-12-02约13:11实际write_stdin session28549取得工具terminal exit143，没有wrapper final输出；13:11:44与13:13:13两次实际检查确认launcher221271、host221272及native均不存在，nvidia也无native。原[launch-receipt.json](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/launch-receipt.json)仍为running、ended_at/exit_code=null，保持原文；该wrapper未落盘child终态，工具exit143没有写成launcher或任务的exit。
+
+The lead obtained the actual tool session's exit143 and twice observed the native processes gone. The interrupted wrapper did not save a child terminal result, so the original receipt remains intact with null terminal fields. The tool-session exit is separate from an unknown launcher or task outcome.
+
+另存的[launch-interruption-observation.json](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-124635/launch-interruption-observation.json)保存这些来源明确的事实，以及无acceptance、phase-feedback和terminal-summary的证据快照。主审报告最后phase-video mtime为13:11:19.588546+08:00，距launch约270秒；这只是时间现象，未确定中断原因。没有任务终态或持有回执，故interruption_cause、native_task_outcome与possession_state均unknown；不把该次中断解释为source动作失败、完成或holding。
+
+The separate observation record preserves the known interruption and missing terminal evidence. The last reported video timestamp is approximately270 seconds after launch, but the cause remains unknown. No task or possession conclusion is inferred.
+
+### 25.2 131518新目录与保留证据 / Fresh directory and retained validation evidence
+
+新run为[v18.3.5-glass-rod-stir-15cm-131518](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/metadata.json)。准备时仅从RUN5复制同17份输入、metadata和source-changes.diff，另增[supervisor.py](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/supervisor.py)，恰20文件。command/profile/station只替换本地路径与scene revision为labutopia-tabletop-stir-15cm-v18-3-5-rod-131518，其他14输入byte相同；metadata移除旧host/attempt/start，重建新身份。未复制旧DB、状态、录像、acceptance或launch事实。
+
+The fresh directory starts with the same inputs and scoped source snapshot, plus a local supervisor. Only local references and scene identity change. Previous runtime state and execution outputs are not copied.
+
+单棒任务、原参数、世界−X15cm布局及物理/相机/碰撞/接触/运动设置保持。focused session69091的14 passed/353 deselected与全套重跑session8987的802 passed/3 skipped结果沿用，persisted receipt/log继续指向RUN5；没有重跑这两组测试。source仍为实际HEAD f5eec1dc加保存的working diff，本次目录重开不产生新的实现提交或动态成功证据。
+
+The reviewed task, scene and settings remain unchanged. Existing focused and full-suite results retain their original sessions and RUN5 receipt paths, without test reruns. A fresh directory is not a new implementation commit or dynamic-success result.
+
+### 25.3 主审唯一detached启动与真实快照 / Unique detached launch and actual snapshot
+
+主审实际exec chunk24ab34返回exit0，仅证明detached启动命令返回；其记录的观察时间为2026-12-02T13:17:35.827081+08:00、supervisor PID232296，调用使用start_new_session=True及stdin/stdout/stderr=DEVNULL。本执行器没有执行该原生启动。supervisor通过普通subprocess.Popen运行本地launch.py，合并child stdout/stderr到[supervisor.log](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/supervisor.log)，将真实child状态写入[launch-receipt.json](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/launch-receipt.json)。现有launch/host仍保有AgentLoop/Runtime/Coordinator生命周期归属。
+
+The lead alone detached the supervisor and returned immediately. Its spawn command's exit0 does not establish native completion. The ordinary supervisor records the local launcher's output and actual return code while the existing runtime retains execution ownership.
+
+```bash
+/home/yanxu/PhyAgentOS-forge/.venv/bin/python -u /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/supervisor.py
+# supervisor actual child argv:
+/home/yanxu/PhyAgentOS-forge/.venv/bin/python -u /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/launch.py
+```
+
+2026-12-02T13:19:23.598949+08:00只读回执与/proc快照如下；本执行器未覆盖该receipt。
+
+| 项目 / Item | 真实值 / Actual value |
+|---|---|
+| supervisor | PID232296；supervisor_started_at=13:17:35.855568+08:00 |
+| launcher | PID232329；started_at=13:17:35.856180+08:00 |
+| host | PID232345；metadata started_at=13:17:35.875381+08:00、creation_attempt=1 |
+| /proc父子关系 / Process tree | 232296→232329→232345均存在，session_id均232296 / All present in the detached session |
+| launch receipt | status=running；ended_at=null；exit_code=null |
+| 当前产物 / Current outputs | 尚无acceptance、terminal-summary、postprocessing-receipts或最终合辑 / Absent at this snapshot |
+
+supervisor另经临时目录假launcher做无native冒烟：child实际exit7，receipt记录exited/7、实际PID及起迄，stdout/stderr均已捕获。真实RUN6仍待acquire/process/place、工艺测量、归架松夹后撤和最终empty的实际回执；本批没有执行后处理。主审继续管理唯一detached运行，稍后按其真实终态更新。
+
+An isolated dummy launcher verifies supervisor recording of an actual nonzero exit and both output streams without simulation. Real RUN6 phase completion, measurements, return/release/retreat and final empty possession await actual receipts. Post-processing has not run in this batch.
+
+## 26. RUN6 单棒抓取与离架失败 / RUN6 standalone rod extraction failure
+
+2026-12-02 13:25:51（上海时间），任务 `task_9b38c7439e5e4eda` 结算为 `failed`。唯一动作回执为 `acquire`，碰撞检查在 `lift` 指出玻璃棒与试管架构件 `/World/TubeRack/Model/test_tube_rack/group_07/_______1943` 重叠，记录 `payload_collision`。终态 `holding`，`returned_to_safe_pose=false`、`observation_ready=false`。搅拌和归架阶段均未执行。原生启动器于 13:25:54.174446 退出，返回码 1。[任务结算](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/terminal-summary.json) · [阶段反馈](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/phase-evidence.json) · [启动回执](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/launch-receipt.json)
+
+The task settled as failed during the lift portion of acquisition. The gripper retained the rod, and execution ended before stirring or rack placement. The native launcher returned 1.
+
+| 实测项目 / Recorded quantity | 结果 / Value |
+|---|---|
+| 抓取阶段反馈时长 / Acquire feedback duration | 44.333 s |
+| 关节累计行程 / Cumulative joint travel | 16.461 rad |
+| 末端路径长度 / TCP path length | 1.198 m |
+| 近停顿区间 / Near-stop intervals | 6 |
+| 全局与腕部实际录像 / Global and wrist footage | 1 段，2,661 帧，44.350 s |
+
+[运动实测 / Motion measurements](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/phase-motion-measurements.json) · [双视角录像 / Camera footage](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/GLASS_ROD_抓取搅拌归架_全局与腕部.mp4) · [解码验证 / Decode validation](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/live-video-manifest.json)
+
+首次后处理按提取、测量、搅拌分析、视频合成执行，返回码依次为 1、1、0、0。旧提取器读取了启动回执中缺失的 `host_pid`，导致阶段测量缺少输入。适配实际回执字段后，重新提取、测量、分析均返回 0。搅拌分析记录该运行没有可测量的搅拌阶段。[首次后处理回执](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/postprocessing-receipts.json) · [恢复回执](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/postprocessing-recovery-receipts.json) · [搅拌分析](../../out/labutopia-quality-20261202/v18.3.5-glass-rod-stir-15cm-131518/stir-analysis.json)
+
+Initial extraction and motion measurement failed because the extractor expected a host PID absent from the supervisor receipt. Recovery used the recorded PID fields. The corrected extraction, motion measurement and stir analysis each returned 0. The analysis found no executed stirring phase.
+
+<a id="run-133436"></a>
+
+## 27. 架槽对中后成功离架，持棒准备失败 / Successful extraction followed by held-tool preparation failure
+
+原生零动作重播以 131518 的夹紧姿态对比了两条路线。在实测抓取点扶正的方案被拒绝，以原架槽中心线逐步扶正并抬升的方案通过 447 次检查，获得 17 个 IK 路点并通过计时。该回放的世界步数为零。抽离相关测试通过 21 项，完整 Adapter 测试通过 808 项、跳过 3 项。[重播结果](../../out/labutopia-quality-20261202/v18.3.6-slot-extraction-replay-133332/replay-results.json) · [测试结果](../../out/labutopia-quality-20261202/v18.3.6-slot-extraction-replay-133332/full.log)
+
+A fresh native task then executed the slot-centered path. Acquisition succeeded with the rod held. The second preparation returned `unavailable` with the error `selected process features do not identify one source and one destination`. Task `task_8665dc2ce09d4ad3` settled as failed at 13:48:19 Shanghai time. The gripper retained the rod. No stir or return phase ran. [阶段回执 / Phase receipts](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/subtask-receipts-raw.json) · [终态 / Terminal result](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/terminal-summary.json)
+
+抓取阶段实测 51.800 s，关节累计行程 17.285 rad，TCP 路径长 1.323 m，近停顿区间 8 个。双视角成片覆盖完整抓取，共 3,109 帧、51.817 s。四个后处理命令均返回 0。[运动测量 / Motion measurements](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/phase-motion-measurements.json) · [录像 / Footage](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/GLASS_ROD_抓取搅拌归架_全局与腕部.mp4) · [录像验证 / Validation](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/live-video-manifest.json) · [后处理回执 / Post-processing](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-133436/postprocessing-receipts.json)
+
+<a id="run-140155"></a>
+
+## 28. 持棒准备通过，连续搅拌圈数不足 / Held preparation succeeded and continuous turns fell short
+
+在当前观测中匹配已抓取的物理棒尖后，持棒准备回执为 `available`。原生任务执行抓取、搬运、入杯、圆周和退杯动作。工艺评估返回 `measured_postcondition_failed`，任务 `task_73487616d0144060` 于上海时间 14:29:08 以 `failed` 结算，终态持棒，归架尚未执行。启动器返回 1。[准备与执行回执](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/subtask-receipts-raw.json) · [反馈](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/phase-evidence.json) · [任务终态](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/terminal-summary.json)
+
+The process-stage measurements contain 5,044 increasing-timestamp samples. All 5,044 show valid contact and grasp. The tip radius spans 8.730–9.254 mm and insertion depth spans 39.975–40.028 mm. The evaluator measured a longest continuous directional interval of 0.16526 turns against the two-turn counterclockwise requirement. The longest in-container duration was 6.1167 s. These maxima may occur over different intervals. [工艺测量 / Stir measurements](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/stir-analysis.json)
+
+抓取与工艺阶段分别用时 51.800 s 和 117.150 s，关节累计行程分别为 17.285 rad 和 8.726 rad。全程双视角合辑含两个实际执行片段，共 10,139 帧、168.983 s，完整解码通过。全套 Adapter 测试通过 816 项、跳过 3 项。[运动测量](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/phase-motion-measurements.json) · [录像](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/GLASS_ROD_抓取搅拌归架_全局与腕部.mp4) · [录像验证](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/live-video-manifest.json) · [测试日志](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-140155/adapter-held-refresh-tests.log)
+
+<a id="run-143659"></a>
+
+## 29. 单棒连续搅拌与归架成功 / Standalone stir and rack return succeeded
+
+同一次原生无液体仿真中，任务 `task_c41d085c70ff415d` 的抓取、搅拌和放置回执均为 `succeeded`，持有状态依次为 `holding → holding → empty`。Runtime 和 Controller 在 14:58:21 结算成功，零次重规划。放置阶段记录了松夹与后撤，玻璃棒位置归位误差 0.393601 mm，归位旋转误差 0.004232 rad，完整姿态旋转误差 0.004253 rad；放置回执同时给出 `observation_ready=true` 和 `returned_to_safe_pose=false`。[任务终态](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/terminal-summary.json) · [Controller 结算](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/controller-outcomes-raw.json) · [分阶段反馈](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/phase-evidence.json) · [松夹与后撤记录](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/phase-motion-measurements.json)
+
+The tool tip completed 2.184115 consecutive counterclockwise turns with 5.566667 s of valid in-container motion. The evaluator accepted the two-turn, four-second requirement. All 409 process-stage samples retained contact and grasp. Tip radius was 8.878–9.170 mm and depth was 40.000–40.028 mm. This run measured geometric motion in a scene without liquid. Mixing quality remains unmeasured. [工艺复算 / Process measurements](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/stir-analysis.json)
+
+双视角录像按执行顺序包含抓取、搅拌和归架三段，共 6,146 帧、102.433 s，完整解码通过。三个阶段实测运动时长分别为 51.800 s、39.300 s 和 11.283 s。[完整录像](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/GLASS_ROD_抓取搅拌归架_全局与腕部.mp4) · [视频验证](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/live-video-manifest.json)
+
+原启动器将已成功的任务状态与字符串 `completed` 比较，于 14:58:24 返回 1。第一次后处理于 14:57:55 请求读取尚未生成的 acceptance.json，提取返回 1。终态写入后于 14:59:02 重新执行，四项后处理均返回 0。派生摘要使用同一错误成功字符串，已按任务数据库中实际的 `succeeded` 修正并重新提取。原始回执和修正前摘要均可核对。[启动回执](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/launch-receipt.json) · [首次后处理](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/postprocessing-receipts.json) · [终态后处理](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/postprocessing-receipts-20261202-145902-987876.json) · [修正前摘要](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/terminal-summary-before-status-correction.json)
