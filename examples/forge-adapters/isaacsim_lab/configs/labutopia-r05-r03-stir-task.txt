@@ -1,0 +1,123 @@
+在Isaac无液体仿真中创建并执行一个新的AgentLoop任务。依次抓取R05、R03向BEAKER倾倒并各自原位归位，再抓取GLASS_ROD在BEAKER搅拌并归架。
+用forge_task_create创建以下semantic_subtasks，verification.mode=off，物理安全与工艺测量仍由原Runtime执行。
+{
+  "task_description": "依次抓取R05、R03向BEAKER倾倒并各自原位归位，再抓取GLASS_ROD在BEAKER搅拌并归架。",
+  "verification": {
+    "mode": "off"
+  },
+  "semantic_subtasks": [
+    {
+      "subtask_id": "pour_r05",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R05"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R05向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "pour_r03",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R03"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r05"
+      ],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R03向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "stir_glass_rod",
+      "operation": "stir",
+      "source_category": "stir_tool",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "GLASS_ROD"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r03"
+      ],
+      "parameters": {
+        "radius_m": 0.009,
+        "depth_m": 0.04,
+        "turns": 2.0,
+        "duration_s": 4.0,
+        "direction": "ccw"
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "GLASS_ROD在BEAKER完成搅拌后回到原架位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    }
+  ]
+}
+
+执行要求：
+- 每项子任务都要完成 acquire/process/place：抓取抬升、执行工艺、回到该物体原始支撑位置、松夹并后撤。玻璃棒必须回到原架位；完整任务结束时机械臂 empty。
+- 类别与标签通过新观测确认；只使用当前 qualified opaque references，不编造对象引用、坐标、候选、准备或执行成功。
+- 每项开始前沿原流程完成 fresh observe/understand/测量/候选/能力发现/prepare。世界变化后用新证据准备下一项；保留已完成子任务与动作，不重复执行。
+- 使用现有 Runtime/Coordinator 的取消、碰撞、接触、持有状态、结算与恢复处理。仅已知 empty 且安全恢复已确认时按现有回执刷新证据并继续同一任务；未知物理后果不得直接重试。不要放宽阈值或跳过检查。
+- forge_plan_ready 只查询选项，不执行节点。对当前节点的已资格化选项调用 forge_plan_select，传入当前 task_id/node_id/tool_id 和实际选项参数；不得只 ready 而将 pending 节点视为完成。
+- operation 仅使用 pour/stir；不使用 legacy pour_cycle/stir_cycle 作为 Agent 子任务操作。所有工艺参数已明确给出，保持原值。
+- 真实执行时只录制固定全局相机和机器人腕部相机两个窗口，无字幕或额外文字叠加、说明卡、片头或片尾。保持本次实际失败、恢复及重试动作录像。
+- 无液体仿真只验证机械动作、几何工艺与归位；不宣称液体转移量或混合质量。

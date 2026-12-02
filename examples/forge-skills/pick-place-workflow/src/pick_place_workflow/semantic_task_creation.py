@@ -130,11 +130,18 @@ class QuerySemanticPlanBuilder:
     def _validate_mixture_sequence(specs: list[SubtaskSpec], task_description: str) -> None:
         """Keep a multi-reagent mix plan semantically complete before persistence.
 
+        Standalone stirring is not a multi-reagent mixture.
         Individual Query schemas cannot enforce relationships across requests.
-        When a stir obligation is present, require two distinct observed pour
+        When a mixture is requested, require two distinct observed pour
         entities into one observed destination, followed by a stir binding to
         that same destination.
         """
+        if (
+            len(specs) == 1
+            and specs[0].operation == "stir"
+            and not any(token in task_description.casefold() for token in ("mix", "mixture", "混合"))
+        ):
+            return
         mixture_requested = any(token in task_description.casefold() for token in ("mix", "mixture", "stir", "混合", "搅拌"))
         if not mixture_requested:
             return

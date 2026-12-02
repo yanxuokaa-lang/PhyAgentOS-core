@@ -36,6 +36,7 @@ _BOTTLE_DEPTH_FRACTIONS = (0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65)
 # variants are re-qualified individually by the unchanged task-affordance gate.
 _TILT_ANGLES = (0.,)
 _ROD_SHAFT_FRACTIONS = (0.30, 0.70)
+_ROD_APPROACH_ANGLES = (0., -np.pi / 8, np.pi / 8, -np.pi / 4, np.pi / 4)
 # Distance along the tilted span axis from the commanded grasp band to the
 # TCP, calibrated from the Franka gripper cooked convex geometry (run18 pad
 # contacts sit at provider z -0.00987 m, the pad face's lowest contact edge).
@@ -43,7 +44,7 @@ _ROD_SHAFT_FRACTIONS = (0.30, 0.70)
 # which keeps them above the R05 shoulder taper (depth0 band z 0.7927 m,
 # shoulder top z 0.7885 m -> the 2 mm clearance below is the window margin;
 # the old sidewall placement pushed the pad edge ~7 mm below the band and
-# wedged it on the shoulder). Rod grasps keep their historical pose.
+# wedged it on the shoulder). Rod grasps do not use this bottle pad offset.
 PAD_EDGE_CLEARANCE_M = 0.002
 DEFAULT_TCP_PAD_SPAN_OFFSET_M = 0.00987 - PAD_EDGE_CLEARANCE_M
 
@@ -218,7 +219,12 @@ def rod_grasp_candidates(world_points, endpoint_pair, *, gripper, base_xy):
 
     Two shaft fractions are emitted so that whichever endpoint the task
     selects as the working end, one candidate keeps it farther from the grasp
-    than the task-affordance ambiguity threshold.
+    than the task-affordance ambiguity threshold. A single radial approach
+    collided with a rack layer or adjacent tube in the centered live Query.
+    Enumerate a bounded set around the shaft, rotating the surface contact
+    point with the approach pose while preserving the axial working-end
+    clearance. The original zero-angle pair stays first; every alternative
+    still requires the unchanged task and native approach qualification.
     """
     points = np.asarray(world_points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or len(points) < 20 or not np.isfinite(points).all():
@@ -233,16 +239,21 @@ def rod_grasp_candidates(world_points, endpoint_pair, *, gripper, base_xy):
     radius = _median_radius(points, first, axis)
     if radius <= 0.0005:
         raise OracleGraspGeometryError("rod radial extent is unresolved")
+    # Pregrasp is target - approach * distance, so the motion direction must
+    # point away from the base to place the approaching hand on its near side.
     approach = _approach_perpendicular_to_axis(
-        _horizontal_toward_base(points.mean(0), base_xy), axis)
-    rotation = _provider_rotation(approach, axis)
-    return [
-        {
-            "position_world_m": first + segment * fraction + approach * radius,
-            "rotation_world": rotation,
-        }
-        for fraction in _ROD_SHAFT_FRACTIONS
-    ]
+        -_horizontal_toward_base(points.mean(0), base_xy), axis)
+    candidates = []
+    for angle in _ROD_APPROACH_ANGLES:
+        radial_approach = (approach if angle == 0. else
+                           Rotation.from_rotvec(axis * angle).apply(approach))
+        rotation = _provider_rotation(radial_approach, axis)
+        for fraction in _ROD_SHAFT_FRACTIONS:
+            candidates.append({
+                "position_world_m": first + segment * fraction + radial_approach * radius,
+                "rotation_world": rotation,
+            })
+    return candidates
 
 
 class OracleSimulatorTruthGraspProvider:

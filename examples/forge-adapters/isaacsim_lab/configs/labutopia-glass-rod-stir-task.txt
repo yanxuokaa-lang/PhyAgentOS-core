@@ -1,0 +1,55 @@
+在Isaac无液体仿真中创建并执行一个新的AgentLoop任务。单独抓取GLASS_ROD，在BEAKER搅拌后返回原架位。
+用forge_task_create创建以下semantic_subtasks，verification.mode=off，物理安全与工艺测量仍由原Runtime执行。
+{
+  "task_description": "单独抓取GLASS_ROD，在BEAKER搅拌后返回原架位",
+  "verification": {
+    "mode": "off"
+  },
+  "semantic_subtasks": [
+    {
+      "subtask_id": "stir_glass_rod",
+      "operation": "stir",
+      "source_category": "stir_tool",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "GLASS_ROD"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [],
+      "parameters": {
+        "radius_m": 0.009,
+        "depth_m": 0.04,
+        "turns": 2.0,
+        "duration_s": 4.0,
+        "direction": "ccw"
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "GLASS_ROD在BEAKER完成搅拌后回到原架位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    }
+  ]
+}
+
+执行要求：
+- 本次只有stir_glass_rod一个子任务，依次完成acquire/process/place：抓取抬升GLASS_ROD、在BEAKER搅拌、返回玻璃棒原架位、松夹并后撤。完整任务结束时机械臂empty；不创建瓶子倾倒子任务，不把任何瓶子倾倒描述为已完成。
+- 类别与标签通过新观测确认；只使用当前qualified opaque references，不编造对象引用、坐标、候选、准备或执行成功。
+- 沿现有AgentLoop/Coordinator/Runtime完成fresh observe/understand/feature/grasp/prepare/acquire/stir/place。世界变化后用新证据准备后续阶段；保留实际已完成动作，不重复执行。
+- 使用现有Runtime/Coordinator的取消、碰撞、接触、持有状态、结算与恢复处理。仅已知empty且安全恢复已确认时按现有回执刷新证据并继续同一任务；未知物理后果不得直接重试。不要放宽阈值或跳过检查。
+- forge_plan_ready只查询选项，不执行节点。对当前节点的已资格化选项调用forge_plan_select，传入当前task_id/node_id/tool_id和实际选项参数；不得只ready而将pending节点视为完成。
+- operation仅使用stir，不使用legacy stir_cycle。所有工艺参数已明确给出，保持原值；场景布局及全部物理、碰撞、接触、运动安全阈值保持。
+- 真实执行时只录制固定全局相机和机器人腕部相机两个窗口，video_overlay=false，无字幕或额外文字叠加、说明卡、片头或片尾。保持本次实际失败、恢复及重试动作录像。
+- 无液体仿真只验证机械动作、几何工艺与归位；不宣称液体转移量或实际液体搅拌质量。

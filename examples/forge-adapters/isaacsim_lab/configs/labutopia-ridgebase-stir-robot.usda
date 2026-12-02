@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "panda_mobile"
+    metersPerUnit = 1
+    upAxis = "Z"
+    subLayers = [@labutopia-ridgebase-elevated.usda@]
+)
+
+over "panda_mobile"
+{
+    over "panda_hand"
+    {
+        def Camera "arm_camera"
+        {
+            float focalLength = 12
+            float horizontalAperture = 24
+            float verticalAperture = 18
+            float2 clippingRange = (0.01, 10)
+            double3 xformOp:translate = (-0.1, 0, 0)
+            quatd xformOp:orient = (-0.25084130827922085, 0.0, 0.9680282217274292, -0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+}

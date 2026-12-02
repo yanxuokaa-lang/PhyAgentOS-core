@@ -53,6 +53,568 @@
 
 ## 最近五版本 / Latest five versions
 
+## v18.3.4 (2026-12-02 08:30) - codex
+
+### 小幅移近与完整搅拌续验计划 / Bounded placement and stir continuation plan
+
+- [eval] [exp] [计划] 从未平移原场景开始，对玻璃棒和支架共同沿世界-X移动10/15/20厘米进行离线完整姿态IK，复用既有10个初值、真实Provider候选、关节限位和标定，不左右移动。按最小可行距离做原生三对象抓取资格与画面检查；必须保持器材在烧杯后方，原资产不改。 / Evaluate 10/15/20cm robotward translations of the original rack and rod, reuse existing starts and calibrated Provider geometry, then qualify and inspect the smallest feasible placement in the native simulator. Preserve the original assets and keep the apparatus behind the beaker. (local)
+- [policy] [docs] [计划/归属] 通用Agent/Runtime仍负责子任务依赖、取消、结算与恢复；场景位移、抓取候选和碰撞属于Isaac Adapter。替换Adapter不改变调用方。离线证据仅是历史捕获上的数值诊断；原生Query和实际执行各使用新观测与准备。最小泄漏检查为现有Provider→TCP和public双端/internal单端测试。保留碰撞、持有状态和未知结果处理，不新增hash、gate或平行生命周期。 / Keep task semantics and lifecycle in the existing Agent/Runtime, with placement and geometry in the Adapter. Separate historical numerical evidence, fresh native qualification and execution receipts, and retain the existing failure handling without adding hashes, gates or competing owners. (local)
+- [env] [fix] [计划] 仅在通过小位移资格后更新stir场景覆盖及其配置；不能把45cm结果用于新布局验收。通过后继续R05→R03→GLASS_ROD九阶段无液体仿真，逐阶段保留双视角录像、真实搅拌指标及归架/空手回执。失败则记录实际阶段和恢复边界。 / Update only the stir overlay and related configuration after bounded-placement qualification, then continue the nine-phase simulation with fresh evidence, dual-view footage and explicit failure or completion receipts. (local)
+- [docs] [docs] [计划] 新out目录保存命令、版本、源差异、配置、seed与结果；完成后补精确行号、关键Diff、验证结果并同步CHANGELOG最新五版。提交只纳入本任务文件，保留工作树中无关robotwin20改动。 / Save rerunnable commands and results in a new output directory, then record exact changes and synchronize the latest five entries; leave unrelated robotwin20 work intact. (local)
+- [eval] [exp] [计划/抽棒检查] 原USD棒底0.718586m、架顶0.905432m，现有lift_distance_m=0.06m仅把棒底升至0.778586m；检查15/20cm布局在6cm及约19/20cm竖直抬升后的完整姿态IK，并区分架整体上界与实际导孔几何。此为已知几何约束的离线诊断，不先改参数或豁免碰撞。 / Check vertical extraction reach at the existing 6cm lift and approximately 19/20cm lifts: the source rod bottom and rack top expose a concrete clearance question. Distinguish whole-rack bounds from actual guide geometry; do not change parameters or bypass collision checks before the result. (local)
+- [policy] [fix] [计划/离架行程] 实际最高导板1938顶Z=.8264695787m，6cm抬升后杆底仍低47.884mm；12cm抬升后高12.1165mm，扣现有3mm碰撞余量余9.1165mm，15cm布局两个原生可用候选的12cm抬升数值解均通过。仅在Isaac Adapter增加私有source_lift_distances_m配置，将杆的最小抬升/下放接近/退回设为.12m；瓶仍.06m，不改通用Tool或阈值。prepare及实际place重规划共用该解析，保留全部碰撞/IK/恢复逻辑并补回归测试。 / Measured guide geometry proves the current lift leaves the rod threaded through the upper plate. Add an Adapter-private per-source minimum lift setting for the rod only, consistently covering acquisition, placement and placement replanning; retain bottle behavior and all existing qualification. (local)
+- [eval] [exp] [完成/15cm资格] 原生Query进程退出0，08:43:41+08关闭；R05/R03/GLASS_ROD均qualification_available，杆候选2/6预抓18cm通过，0动作反馈/录像。全局观测897d7d6ac37349aea6ef7b3e07e67166.png人工核对架与杆位于杯后；此证据不冒称完整抽棒或搅拌通过。Isaac现有全套回归757 passed/3 skipped in124.35s，后续代码修改须重跑对应测试。 / The fresh 15cm Query and visual inspection pass, with no actions executed. Existing Adapter regression passes before the extraction change; complete motion remains unverified. (local)
+- [policy] [fix] [计划/资格投影] 原生杆资格选中18cm预抓但无轴对称角，prepare目前将非空角度作为距离选择的共同条件，丢弃已验证距离并回退12cm。把候选/scene身份匹配与角度筛选分开：身份一致时独立采用已验证接近距离，仅非空角度筛选姿态；过期/无证据仍用既有默认和完整资格检查。补无轴对称杆18cm及旧scene回退回归，不改公共接口或搜索安全约束。 / The native rod probe selects an 18cm approach with no axial angle, but preparation currently discards its validated distance. Honor the distance independently for matching candidate/scene evidence, filter orientation only for a non-null angle, and test rod and stale-scene cases while retaining full route qualification. (local)
+- [eval] [exp] [完成/实现主审历史] 离架修复后四文件483 passed/120.64s；18cm传递缺陷先由新测试复现2 failed/5 passed，修复后新旧定向31 passed/.99s。当时最终回归仍在进行；其后最终四文件489 passed/118.73s、全套787 passed/3 skipped/127.47s均exit0，详见本节最终源记录。主审确认source/config不再修改，新085543目录仅复制输入与分析脚本，未复制历史DB/动作/acceptance；复核15cm/无横移、杆12cm/瓶6cm及依赖/双视角参数后启动一次新任务。 / Preserve the implementation-review chronology: final regression was pending at that point and subsequently passed with 489 four-file tests and 787 Adapter tests, 3 skipped, both exit 0. The lead reviewed frozen source and fresh inputs before launching the new task. (local)
+
+### 已完成实现与本轮纳入范围 / Completed implementation and files included in this revision
+
+- [sense] [fix] [完成] Git HEAD仍为`325c750645fa41eca1d1206e4931c190ea0b1c1a`（`feature/planning-loop`）。12月1日v18.3.3计划中的杆近侧方向、10个周向候选、实际远端选择及internal selected-end接线此前未提交，本轮v18.3.4随实际Git差异一并纳入；没有改写v18.3.3历史记录。 / HEAD remains `325c7506` on the existing branch. The December 1 rod-direction, ten-candidate, actual-tip and internal selected-end fixes were not committed previously and are included with this revision's actual diff; the historical v18.3.3 entry is preserved. (local)
+- [policy] [fix] [完成] Isaac Adapter私有`source_motion_config`按完整prim子树匹配源路径、选最长匹配并保留原全局配置；匹配杆时把最小lift设为`max(default, override)`，未匹配瓶子仍6cm。direct/staged acquire、prepare place及实际place漂移重规划共用解析，输入的非映射或无效正数由既有PhaseMotionError路径拒绝，全部IK/碰撞/恢复逻辑保留。 / Resolve Adapter-private source lift settings by the most specific prim subtree without mutating the global config. Apply the same minimum to direct/staged acquisition, placement preparation and drift replanning; unmatched bottles retain 6cm and existing qualification remains authoritative. (local)
+- [policy] [fix] [完成] 候选/scene身份一致时，原生Query的18cm接近距离独立于`axial_symmetry_angle_rad`是否为空传递到prepare；非空角度仍筛选姿态，空角度保持无额外对称变体。旧scene或缺少记录回到既有默认12cm并完整资格检查。 / Carry the native-qualified 18cm distance independently of a null axial angle for matching candidate/scene evidence. Preserve orientation selection and the existing stale/missing-evidence default and route checks. (local)
+- [env] [feat] [完成/输入] 将双瓶倾倒→玻璃棒搅拌→归架的任务指令及stir profile、motion、physics、scene、robot、station作为新增文件纳入。相对12月1日中止的45cm工作布局，今天改为原始布局上仅向世界-X移动15cm、无Y横移；杆与架保持支撑，仍在杯后。杆lift新增12cm，瓶6cm；radius9mm/depth40mm/CCW2圈/4s及既有摩擦、夹持、运动、相机参数保留。 / Add the previously untracked task and stir deployment files. Today's layout uses 15cm robotward translation from the original scene with no sideways shift, plus a rod-only 12cm lift; preserve the existing process, grasp, motion and camera settings. (local)
+- [docs] [docs] [完成/09:50:13快照] 保留12月1日报告，并新增12月2日双语证据报告。新任务`task_ce8c38f67a484c58`于09:02:15.593053+08启动；2026-12-02 09:50:13+08只读持久化状态为executing、revisions=6，R05及三份闭合阶段反馈succeeded，R03 acquire succeeded、pour transport执行中，杆尚未执行。九阶段、搅拌与归架/empty结论仍pending。 / Preserve the historical report and record the 09:50:13 persisted snapshot: the task is executing with six revisions, R05 and its three closed phases succeeded, R03 acquisition succeeded and pour transport is executing, and the rod has not executed. Complete outcomes remain pending. (local)
+
+### 文件变更详情 / Exact file ranges
+
+下表路径均相对`examples/forge-adapters/isaacsim_lab/`；源/测试行号来自当前`git diff`的新文件侧实际`+`行，包含新增空行，删除/替换的关键旧内容见下方Diff。七个stir配置/任务文件当前均为untracked，Git将作为**新增完整文件**纳入；今天的小位移/抽棒delta另行说明，不能只把delta行冒充新增文件范围。 / Source/test ranges below are the actual added/replacement lines on the current side of Git diff, including inserted blank lines. All seven stir task/config files are untracked and enter Git as complete added files; today's layout/lift deltas are documented separately.
+
+| 操作 / Type | 文件 / File | 实际范围 / Current ranges | 说明 / Change |
+|---|---|---|---|
+| 修改 / Modified | `src/isaacsim_lab/oracle_grasp_geometry.py` | L39, L47, L222–L227, L242–L243, L245–L256 | 近侧预抓；5周向角×2杆身fraction，接触位置与姿态同步 / Near-side approach and ten consistent surface poses |
+| 修改 / Modified | `src/isaacsim_lab/visual_perception.py` | L756, L1174, L1316, L1344–L1349, L1360–L1362 | 真实tip远端与内部已选单端；公开双端及证据身份不变 / Actual tip and internal selected end, preserving public two-end identity checks |
+| 修改 / Modified | `src/isaacsim_lab/phase_motion.py` | L15, L66–L80, L1523, L1537, L1584–L1591, L1730, L1735, L3237 | 源级lift、三个准备/重规划接点、无角度18cm传递 / Source lift and qualified approach-distance propagation |
+| 修改 / Modified | `tests/test_oracle_grasp.py` | L199, L204, L207–L209, L219–L295 | 10候选/原首对、水平/倾斜杆、实际Provider→TCP几何 / Ten poses and real transform geometry |
+| 修改 / Modified | `tests/test_visual_perception.py` | L1788, L1790, L1799, L1801–L1902 | 真实远tip到native probe；public单端拒绝及capture/ref/role失败 / End-to-probe chain and lineage failures |
+| 修改 / Modified | `tests/test_phase_motion.py` | L30, L183–L303, L1108–L1152 | 源匹配/默认/非法值、direct/staged acquire、place/漂移拒绝及fresh/stale/missing距离 / Source lift integration and fresh/stale evidence |
+| 新增 / Added | `configs/labutopia-r05-r03-stir-task.txt` | **L1–L123** | 三个语义子任务、逐项fresh准备、九阶段和双视角要求 / Semantic task and actual receipt requirements |
+| 新增 / Added | `configs/labutopia-ridgebase-stir-motion.json` | **L1–L115** | 完整运动输入；今日L81–L83加入杆12cm最小lift / Complete motion input with today's rod override |
+| 新增 / Added | `configs/labutopia-ridgebase-stir-physics.json` | **L1–L74** | 沿用实测60N驱动、原摩擦/凸包与静态架碰撞设置 / Existing drive, friction and collision settings |
+| 新增 / Added | `configs/labutopia-ridgebase-stir-robot.usda` | **L1–L24** | 既有elevated robot相对层及腕部相机 / Existing relative elevated layer and wrist camera |
+| 新增 / Added | `configs/labutopia-ridgebase-stir-scene.usda` | **L1–L23** | 原scene相对sublayer；今日L13/L19–L20仅15cm共同平移/槽心 / Original relative scene sublayer and bounded translation |
+| 新增 / Added | `configs/labutopia-ridgebase-stir-station.yaml` | **L1–L95** | 完整station；今日L62架中心[.08,0] / Complete station with bounded rack placement |
+| 新增 / Added | `configs/labutopia-ridgebase-stir.json` | **L1–L34** | 完整stir profile；今日L14 revision为15cm-v18-3-4 / Complete profile and scene revision |
+
+仓库根目录文档新增范围：`docs/forge/LABUTOPIA_POUR_STIR_20261201.md` **L1–L200**（此前未提交的历史报告）、`docs/forge/LABUTOPIA_POUR_STIR_20261202.md` **L1–L317**（本次新增续验报告，含中途快照、10:03失败终态与离线结果）。 / Repository-root document additions include the uncommitted December 1 record and the current continuation report, including the timestamped interim state, with the full ranges above.
+
+### 关键代码Diff / Key before-and-after changes
+
+#### 杆Provider：近侧与十个真实表面姿态 / Rod Provider: near-side ten-pose generation
+
+`oracle_grasp_geometry.py`：原两fraction单径向方向→5个有限周向方向，每角仍使用(.30,.70)；0角前两索引保持在首位。每个新候选继续进入原资格检查。 / Replace one radial approach with five bounded angles and two shaft fractions each, keeping the zero-angle pair first and retaining normal qualification.
+
+```diff
++_ROD_APPROACH_ANGLES = (0., -np.pi / 8, np.pi / 8, -np.pi / 4, np.pi / 4)
+ approach = _approach_perpendicular_to_axis(
+-    _horizontal_toward_base(points.mean(0), base_xy), axis)
++    -_horizontal_toward_base(points.mean(0), base_xy), axis)
+-rotation = _provider_rotation(approach, axis)
+-return [{"position_world_m": first + segment * fraction + approach * radius,
+-         "rotation_world": rotation} for fraction in _ROD_SHAFT_FRACTIONS]
++candidates = []
++for angle in _ROD_APPROACH_ANGLES:
++    radial_approach = (approach if angle == 0. else
++                       Rotation.from_rotvec(axis * angle).apply(approach))
++    rotation = _provider_rotation(radial_approach, axis)
++    for fraction in _ROD_SHAFT_FRACTIONS:
++        candidates.append({
++            "position_world_m": first + segment * fraction + radial_approach * radius,
++            "rotation_world": rotation,
++        })
++return candidates
+```
+
+#### 工作端与内部解析 / Working-end and internal resolution
+
+`visual_perception.py`：远端比较与执行的真实tip统一；仅内部已选工作端流程接受一端+杯口，公开Query仍要求endpoint_a、endpoint_b+杯口；capture/entity/ref/kind/role检查保留。 / Use the execution tip consistently and allow one selected endpoint only on the internal path, retaining public and lineage requirements.
+
+```diff
+-ends = [(ref, np.asarray(feature.get("origin_world"), dtype=float)) for ref, feature in endpoints]
++ends = [(ref, np.asarray(feature.get("tip_world"), dtype=float)) for ref, feature in endpoints]
+-validation = self.validate_selection(feature_request)
++validation = self.validate_selection(feature_request, working_end_selected=process_type == "stir")
+-def validate_selection(self, request):
++def validate_selection(self, request, *, working_end_selected=False):
++    # In the existing stir branch:
++    endpoint_count = 1 if working_end_selected else 2
++    expected_roles = {"endpoint_a", "endpoint_b"}
++    valid_roles = len(roles) == 1 and roles <= expected_roles if working_end_selected else roles == expected_roles
+```
+
+#### 源级最小抬升与prepare/execute共用 / Shared source-specific minimum lift
+
+`phase_motion.py`新增私有解析，原`self.config`不会被改写；不匹配源返回原对象，匹配源保留更大的默认lift。 / Add a private resolver that preserves the original config and cannot reduce the existing minimum lift.
+
+```diff
++from collections.abc import Mapping
++
++def source_motion_config(config, source):
++    distances = config.get("source_lift_distances_m", {})
++    if not isinstance(distances, Mapping):
++        raise PhaseMotionError("invalid_motion_configuration", "source_lift_distances_m must be a mapping")
++    matches = [root for root in distances if prim_path_is_within(source, root)]
++    if not matches:
++        return config
++    root = max(matches, key=lambda value: len(str(value).rstrip("/")))
++    distance = distances[root]
++    if (isinstance(distance, bool) or not isinstance(distance, (int, float))
++            or not math.isfinite(distance) or distance <= 0.):
++        raise PhaseMotionError("invalid_motion_configuration", "source lift distance must be finite and positive")
++    return {**config, "lift_distance_m": max(config["lift_distance_m"], distance)}
++
++# prepare resolves the actual tool/entity source once:
++motion_config = source_motion_config(self.config, source)
+-waypoints = place_waypoints(np.asarray(original_return), tcp_from_object, self.config)
++waypoints = place_waypoints(np.asarray(original_return), tcp_from_object, motion_config)
+-# direct/staged acquire route builders receive self.config
++# both direct/staged acquire route builders receive motion_config
+-waypoints = place_waypoints(supported_pose, relation, self.config)
++waypoints = place_waypoints(supported_pose, relation, source_motion_config(self.config, source))
+```
+
+#### 无轴对称角时保留已验证距离 / Preserve qualified distance without an axial angle
+
+`phase_motion.py`原条件同时要求同scene和非空angle，使有效18cm杆资格被丢弃。修复后同scene时独立选择距离，角度只控制姿态过滤。 / A non-null angle previously controlled both orientation and distance selection; distance now survives independently for matching scene evidence.
+
+```diff
+ if (selection is not None
+-        and selection.get("scene_revision") == arguments.get("scene_revision")
+-        and selection.get("axial_symmetry_angle_rad") is not None):
+-    variants = tuple(variant for variant in variants
+-                     if variant[0] is not None
+-                     and abs(variant[0] - selection["axial_symmetry_angle_rad"]) <= 1e-9
+-                     ) or (variants[0],)
++        and selection.get("scene_revision") == arguments.get("scene_revision")):
++    if selection.get("axial_symmetry_angle_rad") is not None:
++        variants = tuple(variant for variant in variants
++                         if variant[0] is not None
++                         and abs(variant[0] - selection["axial_symmetry_angle_rad"]) <= 1e-9
++                         ) or (variants[0],)
++    else:
++        variants = (variants[0],)
+     staging_corridors = tuple(corridor for corridor in staging_corridors
+                               if abs(corridor[0] - selection["approach_distance_m"]) <= 1e-9
+                               ) or (staging_corridors[0],)
+```
+
+#### 新增配置的今日差异 / Today's delta inside complete new deployment files
+
+Git修改前：七个stir文件均未受版本控制；Git修改后：完整L1–LN见上表。以下仅摘录实际新增文件内的今日关键值。 / Before Git inclusion these files were absent from the tracked tree; the complete added ranges are listed above. These are selected current values, not the full-file diff.
+
+```diff
++# configs/labutopia-ridgebase-stir-motion.json L80-L83
++"lift_distance_m": 0.06,
++"source_lift_distances_m": {
++  "/World/OperationArea/GlassRod": 0.12
++},
++# configs/labutopia-ridgebase-stir-scene.usda L13, L19-L20
++double3 xformOp:translate = (0.07295000000000001, 4.373317788497353, -0.04597087026563729)
++double3 xformOp:translate = (0.07454531858469671, 4.4459205426257995, 0.17418194232682904)
++custom double2 lab:storage_slot_center_xy = (0.06125000000000003, -0.07928)
++# configs/labutopia-ridgebase-stir-station.yaml L62
++position_xy: [0.08, 0.0]
++# configs/labutopia-ridgebase-stir.json L14
++"scene_revision": "labutopia-tabletop-stir-15cm-v18-3-4",
+```
+
+最高导板顶Z=.8264695787381482m、杆底=.7185860775106985m；6cm提升仍低47.883501mm，12cm提升高12.116499mm，扣原3mm碰撞余量余9.116499mm。原架整体AABB顶含相邻试管，不能替代导孔几何；端点IK、短接近Query与完整抽棒动作仍分别记证据。 / Guide geometry supports the rod-only lift setting; endpoint IK, short approach and complete extraction retain distinct evidence scopes.
+
+#### 回归测试关键断言 / Key regression assertions
+
+```diff
+-assert len(candidates) == 2
++assert len(candidates) == 10
++# New source-config tests preserve the original default and object:
++assert resolved["lift_distance_m"] == pytest.approx(.12)
++assert original["lift_distance_m"] == pytest.approx(.06)
++# New direct/staged preselection cases: fresh .18, stale/missing .12:
++assert route["acquire_approach_distance_m"] == pytest.approx(distance)
++assert "acquire_axial_symmetry_angle_rad" not in route
++# Actual far-end execution geometry reaches the native probe:
++assert tip == pytest.approx([.3, 0., 0.])
++assert np.linalg.norm(tip - target["grasp_frame"]["position_m"]) == pytest.approx(.21)
++# Capture/ref/role mismatch still blocks the native call:
++assert result["failure_code"] == "grasp_approach_target_unavailable"
++assert calls == []
+```
+
+### 最终离线测试与真实执行边界 / Final offline regression and live boundary
+
+- [eval] [exp] [完成/最终源] 证据目录`out/labutopia-quality-20261202/v18.3.4-extraction-fix-085000/`：`requested-after-preselection-fix.log`为**489 passed in118.73s、exit0**；`adapter-full-suite.log`为**787 passed,3 skipped in127.47s、exit0**。`commands.json`保存实际命令，`verification-results.json`记录各轮结果/精确范围，`source-and-tests.diff`保存修复差异。 / Final-source four-file and complete Adapter regressions pass, with commands, outputs and implementation diff retained in the named directory. (local)
+- [eval] [exp] [完成/失败保留] 原四文件483 passed/120.64s发生在最后接近距离修复前；抽棒前全套757 passed/3 skipped/124.35s也是历史源。新测试先复现fresh杆direct/staged都错误取12cm（2 failed/5 passed），修复后定向31 passed/321 deselected/.99s，最后再得489及787/3。首次新增fixture姿态超假臂限位及None角度字段断言错误的日志均保留，不将这些失败记成通过。 / Retain source chronology and failed drafts separately: the fresh-distance defect is reproduced before repair, and final results supersede the earlier regression scopes. (local)
+
+从仓库根目录复验的实际命令如下；本次日志编辑不执行新测试。 / Recorded rerun commands from the repository root; this documentation edit runs no tests.
+
+```bash
+cd /home/yanxu/PhyAgentOS-forge
+export PYTHONPATH=/home/yanxu/PhyAgentOS-forge:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/robotwin20/src:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/scene-understanding-http/src:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/isaacsim_lab/src:/home/yanxu/PhyAgentOS-forge/examples/forge-skills/pick-place-workflow/src
+.venv/bin/python -m pytest examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py examples/forge-adapters/isaacsim_lab/tests/test_oracle_grasp.py examples/forge-adapters/isaacsim_lab/tests/test_visual_perception.py examples/forge-adapters/isaacsim_lab/tests/test_profile.py -q
+# recorded: 489 passed in 118.73s; exit 0
+.venv/bin/python -m pytest examples/forge-adapters/isaacsim_lab/tests -q
+# recorded: 787 passed, 3 skipped in 127.47s; exit 0
+```
+
+- [eval] [exp] [运行中/09:50:13非最终结论] 新完整目录`out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-15cm-085543`由主审于09:02:15.593053+08:00启动，launcher4146978/host4146979/worker4147094；`launch-receipt.json`保留回执。2026-12-02 09:50:13+08:00持久化快照：`task_ce8c38f67a484c58`executing、revisions=6；R05复合及acquire/pour/place闭合反馈成功，R03 acquire成功、pour transport执行中，GLASS_ROD尚未执行。源/输入运行期间不改，结算和恢复归既有Runtime；玻璃棒三阶段、完整九阶段、最终empty与全部双视角视频/解码仍pending。 / At 09:50:13 the persisted task is executing with six revisions: R05 and its three closed phases succeeded, R03 acquisition succeeded with pour transport executing, and the rod is unexecuted. Existing Runtime owns settlement and recovery. Rod execution, terminal task/empty state and complete dual-view video validation remain pending. (local)
+- [chore] [chore] [待提交/实际失败] 实现、测试与native失败终态已记录并同步Latest5；完整任务failed、杆holding、未搅拌/归架。当前无本轮commit hash，最终执行结论及当前分支提交/推送由主审后续负责；不纳入无关robotwin20改动。 / Implementation, tests and actual failed native outcome are recorded and Latest5 synchronized. The task failed with the rod held and no stirring/return; no revision commit exists yet. The lead owns subsequent publication, excluding unrelated robotwin20 work. (local)
+
+### 09:50:13中途状态文件更新 / Interim documentation update
+
+- [docs] [docs] [完成] 仅更新`docs/forge/LABUTOPIA_POUR_STIR_20261202.md`与本v18.3.4区段：按现有Git差异整理精确源/测试行号及完整新增配置范围，补最终787 passed/3 skipped/127.47s/exit0的已有证据，记录2026-12-02 09:50:13+08:00持久化任务快照与用户已见的15cm无Y偏移/仍在杯后场景图；完整结果继续pending。 / Updated only the continuation report and this version section with exact source/config ranges, existing final regression evidence, the timestamped persisted-task snapshot and the already displayed bounded-placement image. Complete outcomes remain pending. (local)
+- [docs] [docs] [完成/运行保护] 运行中的source/config/run inputs均未改，未启动仿真、未发动作、未重跑测试、未改CHANGELOG、未commit/push；已私下向主审说明metadata准备期pending字段的来源，最终收尾等实际终态回执。 / Running source/config/inputs remain untouched. No simulation, motion, tests, Latest5 update or publication was performed; preparation-time metadata projections were reported privately to the lead for terminal reconciliation. (local)
+- [docs] [docs] [完成/精确范围] 报告本次文档更新位于L5、L7、L39、L75、L77、L95、L97、L131、L135–L149、L175、L186–L188、L229、L231–L251；修改前为启动阶段描述及不完整范围，修改后为明确时间快照、完整源/配置范围、最终测试链接/命令与待闭合项目。月志仅改本v18.3.4段，原有历史版本保持原文。 / Report edits replace launch-stage wording and incomplete ranges with timestamped persisted state, complete implementation ranges, final test links/commands and pending outcomes. Earlier monthly versions remain unchanged. (local)
+
+### 最近五版同步计划 / Latest-five synchronization plan
+
+- [docs] [docs] [完成] 仅修改CHANGELOG最近五版与本v18.3.4段：完整同步December的v18.3.4/v18.3.3/v18.3.2及November part5的v18.3.1（2026-11-30 21:24）/v18.3.0，保留维护规则、全部Archive链接及各历史版本原文；December同号跨月收尾不替代November主版本。 / Synchronized only Latest5 and this version section from the canonical December and November archives, preserving maintenance rules, archive links and historical text. The December cross-month closeout does not replace the full November v18.3.1 entry. (local)
+- [eval] [exp] [完成] 追加2026-12-02 09:57:32+08:00新快照并保留09:50历史：R03 pour反馈succeeded、进入place preparation，R05 completed/empty，fulltask executing，videos=6/feedback=5；完整九阶段与杆动作仍pending。补实际范围和五版一致性/UTF-8/围栏/空白验证。 / Appended the 09:57:32 snapshot while retaining the earlier state, recorded exact ranges and verified archive consistency and Markdown encoding/structure; complete motion remains pending. (local)
+- [chore] [chore] [完成/范围] source/config/run inputs/metadata和报告未改，未启动仿真、未发动作、未跑测试、未commit/push，未预填Git结果；最终执行结论由主审后续回执补齐。 / Source, configuration, run inputs, metadata and the report remain unchanged. No simulation, motion, tests or publication was performed; actual terminal receipts remain with the lead. (local)
+
+### 09:57:32快照与索引同步结果 / Snapshot and Latest5 synchronization
+
+- [eval] [exp] [运行中/09:57:32快照] 主审提供2026-12-02 09:57:32+08:00实际状态：R05 completed且empty；R03 pour闭合反馈succeeded，当前stage为place preparation；fulltask仍executing，已有6段video、5份feedback。保留09:50:13快照为历史；杆抓取/搅拌/归架、完整九阶段终态、最终empty及全部视频合成/解码仍pending。 / At 09:57:32, the lead reports R05 completed with an empty hand, R03 pour feedback succeeded and placement preparation active, the full task still executing, six videos and five feedback records. Retain the 09:50 snapshot; rod execution and complete terminal/video outcomes remain pending. (local)
+- [docs] [docs] [完成/精确范围] 本次`CHANGELOG.md`替换最近五版L56–L877，L1–L55维护规则/全部Archive原样保留；`changelog/2026-12.md`仅本v18.3.4段L614、L621–L633更新，标题仍L412。报告保持L1–L251原文，本次未改。 / Latest5 is replaced at L56–L877 while L1–L55 stays unchanged; only this monthly version section is updated at L614 and L621–L633. The report remains unchanged. (local)
+- [docs] [docs] [完成/Diff] 修改前索引为.3/.2/.1/.0/v18.2.2且.3不完整；修改后为.4/.3/.2/.1/.0完整canonical记录。.4使用当前月志末段，.3/.2来自December，.1/.0来自November part5；未改历史版本文字，仅规范块间空行。 / Replace the old ordering and incomplete .3 copy with five complete canonical version blocks, using the current monthly .4, December .3/.2 and November .1/.0; historical text is unchanged apart from block separator whitespace. (local)
+- [docs] [docs] [完成/同步验证] 五个版本块逐字比对一致（仅忽略分隔块的末尾换行），维护/Archive前缀与月志历史前缀及November原文均保持，UTF-8读取、Markdown围栏配对、行尾空白与限定文件`git diff --check`通过；未把中途执行当作实验完成，未填写本轮Git hash。 / All five blocks match their archives apart from separator newlines. Preserved prefixes and November text, UTF-8, paired fences, whitespace and scoped diff checks pass. Interim execution remains pending and no revision hash is invented. (local)
+
+### 10:03失败运行证据收尾计划 / Failed-run evidence closeout plan
+
+- [eval] [exp] [完成] 完整085543运行于2026-12-02 10:03:06.403704+08失败、launcher于10:03:10.346288退出1；读取已有terminal-summary/phase-evidence与原始反馈，离线运行既有motion measurement、stir feedback与全七段视频合成工具，保存实际命令/exit、帧数/PTS/完整解码、manifest及首末图。两瓶六阶段成功与杆抓取失败分开记录，无stir不冒称通过。 / Read existing terminal evidence and run the established offline measurement, stir analysis and seven-segment video tools, preserving commands, exit codes, frame/PTS/decode evidence, manifest and preview endpoints. Distinguish six successful bottle phases from failed rod acquisition and absent stirring. (local)
+- [docs] [docs] [完成] 更新续验报告置顶为fulltask failed、杆仍holding、未stir/未归架，并记录payload_collision实体与returned_to_safe_pose/observation_ready=false；保留15cm布局及历史快照。仅修正metadata过期结果projection，保留真实输入/source provenance；补精确范围、关键文档Diff并同步CHANGELOG当前.4，历史版本原文保持。 / Record the failed task and held rod, collision evidence and incomplete process; preserve the 15cm scene and historical snapshots. Correct stale metadata projections without changing inputs or source provenance, then synchronize only the current Latest5 version block. (local)
+- [chore] [chore] [完成/范围] 不启动仿真、不发动作、不重放/重试holding状态、不跑新测试、不碰source/config、不commit/push；碰撞原因诊断及任何后续修复由主审负责，不预填修复结论或实验完成。 / Perform no simulation, motion, replay, tests, source/config edits or publication. The lead owns collision diagnosis and subsequent decisions; no repair or experiment success is assumed. (local)
+
+### 抽棒零动作几何重播计划 / No-motion extraction geometry replay plan
+
+- [eval] [exp] [计划] 以已关闭失败run的close阶段历史数值姿态进行零动作原生几何重播，逐一比较world-Z、实测棒轴与抓取anchor附近扶正后抬升三条路径；沿用15cm场景、PhysX几何、IK、碰撞margin及接触规则，保存每条资格结果、失败位置、几何诊断与耗时；不发动作、不step、不移动USD物件。新诊断stage不经过物理settling，与原run实测及动态抓持漂移分开记录。 (local)
+- [eval] [exp] [planned] Replay the closed failed run's historical close-state values without motion, comparing world-Z extraction, measured-shaft extraction and anchor-centered alignment followed by lifting. Preserve the 15cm layout, PhysX geometry, IK, collision margin and contact rules; retain qualification results, failure locations, diagnostics and timings. Issue no actions or physics steps and move no USD objects. Distinguish the unstepped diagnostic stage from measured execution and dynamic grip drift. (local)
+
+### 10:03失败终态与离线收尾 / Failed terminal result and offline closeout
+
+- [eval] [exp] [完成/终态] 2026-12-02 10:03:06.403704+08:00任务failed，launcher于10:03:10.346288退出1，三PID均已关闭。R05/R03各acquire/pour/place六阶段succeeded并empty；GLASS_ROD acquire在支架group_07/_______1943发生payload_collision、最终holding，returned_to_safe_pose=false、observation_ready=false，未stir/未rod place。11份revision仅1份除initial外计入预算，三项Action各1次；terminal-summary与phase-evidence保留原始真实结果，不称实验完成。 / The task failed with exit 1 and all processes closed. Six bottle phases succeeded and ended empty; rod acquisition collided with rack element1943 and remained held without safe-pose return or observation readiness. No stirring or rod placement occurred; eleven revisions include one additional counted revision and one Action per subtask. (local)
+- [eval] [exp] [完成/七段实测] 既有measure_phase_motion.py离线exit0，七阶段完整保存phase-motion-measurements.json；双瓶六阶段161.916675s、48.499518rad、24个近停顿，失败杆acquire另计17.083334s、3.884205rad、3个近停顿。近停顿含必要保持，失败段不冒充完整搅拌周期。 / Offline measurement exits0 and retains all seven phases: six bottle phases total161.916675s/48.499518rad/24near-stops, with failed rod acquisition separately17.083334s/3.884205rad/3near-stops. Required holds are included. (local)
+- [eval] [exp] [完成/完整失败录像] compile_live_video.py exit0，七段源片全部匹配回执并合成10747帧、179.116667s、2560×960/60fps；PTS packet_count10747、最大误差3.333333467026023e-7s，完整解码exit0。manifest明确status/task_status=failed、holding、无stir/rod place，validation passed仅视频；保留原计划文件名并加明确failed显示标题，live-first/last-frame.png供主审查看。 / All seven clips including failure are compiled and fully decoded, with complete frame/PTS evidence. The manifest distinguishes failed task status from passed video validation and labels absent stirring/return; the original filename and both endpoint images remain. (local)
+- [eval] [exp] [完成/无搅拌与命令] postprocess-command-receipts.json保留真实argv/cwd/起迄/log/exit：measure0、video0、首次stir1（基础解释器缺loguru）；stir-analysis-rerun-receipt.json记录项目.venv重跑exit0，两次均保留并合并引用。stir-analysis原status=pending且phases=[]表示stir未执行/无closed反馈，不是任务运行中或成功。 / Preserve both stir-analysis attempts: the base interpreter failed with missing loguru, then the project venv exited0 with no closed stir phase. Raw analyzer pending means absent stirring, while task status is terminal failed. (local)
+- [docs] [docs] [完成/投影] metadata仅把过期Not launched/tests pending改为failed/holding及既有489/787测试证据，补terminal与postprocess结果；原始输入、source provenance、反馈、acceptance、DB和launch receipt不改。报告置顶failed，保留15cm布局和09:50历史，补七段实测/完整失败视频/两次分析回执；未预填碰撞修复结论。 / Correct only stale outcome/test projections, preserving all actual inputs and source/runtime evidence. The report leads with failed/held/no-stir and records measurements, failed video and both analysis attempts without claiming a repair. (local)
+- [docs] [docs] [完成/范围Diff] 报告由L1–L251扩至L1–L317：L5/L7置顶失败，L39/L75/L77与L209/L211/L225/L229/L231同步终态，L249/L251改为历史，L253–L317新增失败、测量、视频及投影；此前启动中/pending不是当前结论。月志本.4更新L454/L614/L637–L639并追加L645–L654，保留主审L641–L644零动作诊断计划原文；CHANGELOG当前.4随本月段同步，Latest5总范围L56–L898，其余四版原文不变。 / Replace stale current-state wording with terminal failure and append actual evidence. Preserve the lead-added no-motion diagnosis plan and synchronize only the current index block; historical version text remains intact. (local)
+- [chore] [chore] [完成/验证边界] UTF-8/围栏/相对证据链接、JSON结果投影、五版canonical一致性及限定文档diffcheck已核对；本次无新测试、仿真、动作、holding重试、source/config修改或commit/push。零动作诊断由主审另行管理，不将计划视为已执行或修复成功。 / Verify encoding, Markdown/evidence links, outcome JSON and canonical index copies. This closeout runs no tests, simulation, motion, held-state retry or publication and does not modify source/config. Separate diagnostic plans do not imply execution or repair success. (local)
+
+### 10:54抽棒实测扶正修复计划 / Measured extraction alignment repair plan
+
+- [eval] [exp] [完成/仅静态证据] 读取`out/labutopia-quality-20261202/v18.3.4-rod-extraction-replay-103355/replay-results.json`：world-Z路径在第13次碰撞查询被拒绝，实测棒轴路径在第11次被拒绝，均为支架`group_07/_______1943`的payload_collision；抓取高度shaft-centerline anchor附近扶正后再沿world-Z抬12cm的路径共620次查询，qualify及原stage_continuous retime均通过，终点杆底高于最高导板约11.893mm。该replay未发Action、world_steps=0、场景未settle，且未重播约2.848mm动态抓持漂移；不能作为fresh准备、动态抓取成功或完整实验完成的证据。 / The historical native replay rejects world-Z and measured-shaft extraction at collision queries13 and11 against rack element1943. Shaft-centerline alignment around the grasp-height anchor followed by a12cm world-Z lift passes qualification and the existing stage-continuous retiming over620 queries, ending about11.893mm above the upper guide. No Action or physics step occurs, the scene is unsettled and measured dynamic grip drift is not replayed; this is static mechanism evidence only. (local)
+- [policy] [fix] [计划/范围] 仅修改Isaac Adapter的`examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py`及其`examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py`：对axial source，在grasp_check通过、进入lift时，以last-close实测TCP/杆关系和抓取高度shaft-centerline anchor生成扶正加source-specific lift路径；完整qualify及原retime通过后才采用该路径，任一资格拒绝均不得执行lift。保留碰撞、接触、关节限位、margin与已批准的15cm无Y偏移场景配置；非axial源行为保持。 / Change only the Isaac Adapter motion implementation and its regression tests. At lift entry after a successful grasp check, derive the axial payload alignment and source-specific lift from the measured last-close TCP/payload relation and grasp-height centerline anchor. Adopt the route only after full qualification and existing retiming; rejection prevents lift execution. Retain all collision/contact/joint-limit/margin checks, the approved15cm layout without Y displacement, and non-axial behavior. (local)
+- [policy] [fix] [计划/实测与判定] 保存lift-entry实测关系、anchor、候选路径及资格/计时readiness证据；成功收尾用实际采用的requalified路径终点核对到位，不能继续比较旧预备lift终点。该修复针对已发生的夹持后倾斜与旧lift几何不一致，不新增hash、schema、冻结contract或重复门禁。 / Record the lift-entry measurement, anchor, candidate route and qualification/timing readiness. Judge successful completion against the endpoint of the route actually requalified and executed rather than the superseded preparation endpoint. Address the observed post-grasp tilt and stale lift geometry using existing mechanisms without new hashes, schemas, frozen contracts or duplicate gates. (local)
+- [policy] [refactor] [计划/架构边界] 通用任务语义、domain port与Tool合同不变；实测几何、anchor扶正、路径资格和计时归Isaac Adapter。Runtime仍独占生命周期、settlement、cancel和recovery；freshness边界为同一acquire Action内lift-entry的last-close实测，观测—候选—准备—执行反馈证据链连续。替换Adapter不要求调用方改动；最小抽象泄漏检查核对无generic模块依赖或公共输入变化。 / Preserve generic task semantics, domain ports and Tool contracts. Measured geometry, anchor alignment, qualification and retiming belong to the Isaac Adapter; Runtime remains the sole lifecycle, settlement, cancellation and recovery owner. Freshness is the same acquire Action's last-close measurement at lift entry, retaining the observation-to-feedback evidence chain. Verify no generic dependency or public-input change is required to replace the Adapter. (local)
+- [eval] [exp] [计划/分层验证] 回归覆盖anchor保持、source-specific lift、真实acquire执行路径接入、资格拒绝无lift、非axial不变及新终点收尾判定，先运行离线定向与Adapter测试；经主审复核后用fresh感知→prepare→acquire→prepare_held(place)→place单棒原生验证，再运行R05→R03→玻璃棒搅拌归架完整流程，分别记录contract/provider/native证据。若单棒资格或动作失败，保留明确失败阶段、holding/empty及回执，不伪造先前倾倒或跳过检查；完整实测前不宣称修复或实验完成。 / Test anchor preservation, per-source lift, integration through the actual acquire execution path, no lift after qualification rejection, unchanged non-axial behavior and completion against the new endpoint. Run focused offline and Adapter regressions first, then a reviewed fresh-perception standalone acquire/held-place native validation, followed by the complete two-pour/stir/return workflow. Distinguish contract, provider and native evidence; preserve failed-phase and possession receipts without fabricated pours or bypassed checks. (local)
+
+### 10:59单棒原生验证脚本计划 / Standalone rod validation harness plan
+
+- [eval] [exp] [计划] 在唯一新目录`out/labutopia-quality-20261202/v18.3.4-rod-align-acquire-place-105929/`准备一次性harness、可选prepare-only模式、command.sh、metadata与外层launcher。复制当前7项stir配置/任务输入及既有感知依赖到本run，绝对化原资产引用；保持已批准15cm无Y偏移、棒架仍在杯后，以及原机器人、镜头、物理/碰撞阈值不变，不改production/config。 / Prepare a one-run harness, optional preparation-only mode, command, metadata and outer launcher under a new unique output directory. Copy the current seven stir configuration/task inputs and existing perception dependencies, resolving asset references without changing the approved15cm layout, robot, cameras or physics/collision thresholds. Production source and configuration remain untouched. (local)
+- [policy] [fix] [计划/现有所有权] 仅复用现有Coordinator通用接口注册本次真实task/revision/node并取得可信intent；用本次fresh感知和真实process-feature准备，经Runtime prepare→acquire→fresh held preparation(place)→place，不经过mixture builder，不捏造两次倾倒或过去已完成任务，不使用旧run持有引用，不建立新lifecycle、scheduler、settlement或recovery owner。若现有接口不能注册所需上下文，明确回报阻塞。 / Register a real fresh task/revision/node and trusted intent through existing generic Coordinator interfaces. Reuse fresh perception, process-feature preparation and the Runtime prepare/acquire/fresh-held-place chain. Do not use the mixture builder, fabricate completed pours, reuse held references from an earlier run or introduce another lifecycle/settlement owner; report any ownership limitation explicitly. (local)
+- [eval] [exp] [计划/回执与停止] 仅在真实known holding且fresh观测通过后准备place；任何failed、unknown或资格不可用即停止后续动作并保留原回执及holding/empty状态。沿原Runtime记录全部阶段feedback及全局+腕部双视角源录像；成功需原rack slot归位、release/retreat及empty。launcher在实际执行时保存真实argv/cwd/env、PID、起迄、exit回执；prepare-only结果与运动成功分开。当前只静态编译/审查脚本，不启动native或Action、不commit/push，待主审复核离线修复后启动。 / Prepare placement only after known holding and fresh observation. Stop subsequent actions on failure, unknown outcome or unavailable qualification and retain raw receipts and possession facts. Preserve all phase feedback and both camera views; success requires original-slot return, release, retreat and an empty hand. The launcher records actual process provenance and terminal status when run. This preparation performs static checks only and launches no native simulation or Action. (local)
+- [eval] [exp] [计划调整/正常完整单棒] 主审明确撤销只acquire-place验证，改为独立Provider整合验证：单一`SubtaskSpec(operation=stir)`完整acquire→stir→place，经既有`compose_subtask_plan`、Coordinator.create_task、AgentComposedDispatch.prepare_selection/persist_planning_selection与Coordinator.start_action调用公开`manipulation.execute_subtask`；task/revision/node、intent及Action record均由正常现有路径建立，不手工append/finish，不扩展relocate。仍不使用lab mixture builder、不伪造倾倒、不称完整混合实验；后续正式完整流程另验。目录名保留上述一次性目录以便追踪，metadata明确实际三阶段范围。 / The lead replaces the acquire/place-only proposal with a complete standalone stir Provider integration validation. Compose one stir subtask and use the normal generic Coordinator/dispatch/public subtask Action path for acquisition, stirring and return. Existing components create all task, planning, intent and execution identities; no manual execution-record mutation or relocate extension is used. This is neither a mixture-builder task nor proof of the complete two-pour experiment. Keep the planned directory name for traceability and state the actual three-phase scope in metadata. (local)
+
+### 11:17恢复正式完整流程计划 / Resume the existing complete workflow
+
+- [eval] [exp] [计划调整/未执行单棒] 主审决定停止尚未建档、尚未启动的standalone harness；上述105929目录、脚本与metadata均未创建，也未发Action。改用既有正式agent_host launcher复制到新的唯一run目录，直接验证R05倾倒归位→R03倾倒归位→玻璃棒抓取、搅拌、归架完整九阶段。任务与结算仍由既有Agent/Coordinator/Runtime管理，不新增generic接口、lifecycle或调度器。 / The lead stops the standalone harness before any directory, script, metadata or Action has been created. Prepare a fresh copy of the existing production agent_host launcher for the complete nine-phase two-pour/stir/return workflow. Existing Agent, Coordinator and Runtime continue to own tasks and settlement; no new generic API, lifecycle or scheduler is introduced. (local)
+- [env] [tune] [计划/输入保持] 新run复制当前七项stir任务/配置及原感知依赖，只解析既有引用；沿用15cm world−X、无Y位移、棒架仍在烧杯后方的已批准布局，机器人、双视角相机、物理/碰撞阈值及接触检查不变。bounded执行代理准备launcher副本并作静态检查，主审复核后启动；运行期间不再修改source/config/run输入。 / Copy the seven current stir task/configuration inputs and existing perception dependencies, resolving their references only. Preserve the approved15cm world−X displacement without Y shift, rod/rack behind the beaker, and existing robot, dual cameras, physics, collision thresholds and contact checks. The bounded executor prepares and statically checks the copied launcher for lead review and launch; source/configuration/run inputs remain unchanged during execution. (local)
+- [eval] [exp] [完成/离线回归] 主审回报新helper source的全Adapter命令为`PYTHONPATH=.:examples/forge-adapters/isaacsim_lab/src:examples/forge-skills/pick-place-workflow/src:examples/forge-adapters/robotwin20/src .venv/bin/python -m pytest examples/forge-adapters/isaacsim_lab/tests -q`，exit0，795 passed、3 skipped，125.28s。该结果替代仅针对早先source的787/3作为当前修复的回归证据，早先历史结果保留；离线测试不等同native动作成功。 / The lead reports the full Adapter suite against the repaired helper source: the recorded command exits0 with795 passed and3 skipped in125.28s. This is the current repair's regression evidence; preserve earlier787/3 results as historical source-specific evidence. Offline tests do not establish native motion success. (local)
+- [eval] [exp] [完成/几何parity] 主审回报production helper的六个waypoint与先前native静态重播通过的第三条路径最大元素差为1.11e−16、stage一致、lift=[0,0,0.12]；唯一hold末点为production0.6s、诊断0s，几何一致。该结果支持进入新鲜完整实测，仍不证明动态夹持、搅拌、归架或最终empty已成功。 / The lead reports six production-helper waypoints matching the successful third static replay route to a maximum element difference of1.11e−16, with matching stages and a[0,0,0.12]lift. Only the final hold differs:0.6s in production versus0s in diagnosis. Geometric parity supports fresh full execution; dynamic grip, stirring, return and final empty possession remain unverified. (local)
+- [eval] [exp] [计划/实测收尾] 保存新run的真实argv/cwd/env、PID、开始/终止时间、exit、task终态、各阶段原始feedback与全局+腕部全部源录像；按既有工具测量和完整解码。若任何阶段failed或unknown，保留明确失败阶段与holding/empty，不追加未授权绕过或伪造成功。归架需实际原slot、release、retreat及empty证据；完整结果出来前不称实验完成。 / Preserve actual command/process/time/exit provenance, terminal task state, raw phase feedback and all global/wrist videos, then use established measurement and full-decode tools. On failure or unknown outcome, retain the exact phase and possession state without bypasses or fabricated success. Return acceptance requires actual original-slot, release, retreat and empty-hand evidence; complete results remain pending until measured. (local)
+
+### 抽棒修复报告补全计划 / Extraction-repair reporting plan
+
+- [docs] [docs] [完成] 仅补`docs/forge/LABUTOPIA_POUR_STIR_20261202.md`，保留旧085543 run失败置顶及原始历史结果；记录三路零动作native比较、production helper浮点parity与末点hold差异、8/360/795项实际测试、当前新增source/test精确行号及关键前后Diff。按父审已完成的source/tests review记录无Blocker/Major，并区分contract、Provider、静态native和动态执行证据；首轮bitwise比较失败与后续atol=1e−12通过均保留。当前不启动模拟、不改source/config、不commit，Latest5等正式run闭合后统一同步。 / Extend only the continuation report, retaining the failed085543 run at the top and all historical outcomes. Record the three no-motion native routes, helper floating-point parity and hold difference, actual8/360/795-test evidence, exact new source/test ranges and key before/after code. Record the lead's completed source/test review with no Blocker/Major findings and separate contract, Provider, static-native and dynamic evidence. Preserve both the failed bitwise comparison and the subsequent atol=1e−12 comparison. Defer Latest5 synchronization until the complete run closes; launch no simulation or publication and change no source/configuration. (local)
+
+### 抽棒修复报告补全结果 / Extraction-repair report update
+
+- [docs] [docs] [完成/范围Diff] 报告从L1–L317扩至L1–L437：L40–L41追加静态重播/parity证据目录，L139/L142刷新当前source/test精确差异范围，L175把787/3明确归为扶正修复前历史；L321–L437新增三路原生比较、helper实现/关键真实Diff、parity与8/360/795测试及分层review。修改前报告停于旧失败run收尾，修改后新增已完成修复证据、保留旧failed/holding置顶，修复后动态执行待真实回执。 / Extend the report from317 to437lines. Add static/parity directories, update current source/test ranges and identify787/3 as the pre-alignment regression. New Sections16–18 contain native route comparison, actual implementation diff, parity, test results and layered review. Retain the failed/held run at the top; repaired dynamic execution awaits actual receipts. (local)
+- [docs] [docs] [完成/证据精度] 三路中第一路准确标注为沿用原准备world-Z lift终点（nominal grasp frame的lift终点加fresh实测relation）；记录13/11次碰撞拒绝与620次扶正路线资格/原计时通过。首轮bitwise exit1、float64最大差1.11e−16、atol1e−12通过、production末点0.6s/诊断0s均保留；2.847980mm动态漂移未重播、历史下一命令静态not_reproduced集中说明。 / Label the first route as reusing the original prepared world-Z lift target with the fresh measured relation. Preserve both rejected paths, the qualified620-check alignment route, failed bitwise and passed numerical comparisons, and the real hold difference. State the unreplayed dynamic drift and unreproduced historical next-command point together. (local)
+- [docs] [docs] [完成/测试与验收] 8 passed/1.30s及360 passed/122.80s来自执行代理工具终态回执，795 passed/3 skipped/125.28s来自主审session9047工具终态、无重定向log；未为取log重跑。主审已阅source/tests并给出无Blocker/Major；报告按contract/Provider/静态native/动态执行分别记录范围。 / Attribute8/360-test results to the executor's terminal tool receipts and795/3 to the lead's session9047 terminal receipt without redirected output. Run no tests merely to create logs. Attribute the no-Blocker/Major review to the lead and distinguish each evidence layer's scope. (local)
+- [docs] [docs] [完成/验证与边界] 报告UTF-8无replacement字符、Markdown围栏配对、全部相对证据链接存在、限定两文档diffcheck通过，旧failed置顶保留；未改source/config/旧run、未启动仿真或Action、未commit/push，CHANGELOG最近五版按主审要求留待正式run闭合后统一同步。 / Verify UTF-8, paired fences, all relative evidence links and scoped diff checks while retaining the failed-run heading. Change no source/configuration/old run and launch no simulation, motion or publication; defer Latest5 synchronization until the formal run closes. (local)
+
+### 11:32正式完整run启动记录计划 / Complete-run launch recording plan
+
+- [eval] [exp] [完成] 读回已运行的112835 run之metadata与/proc，只补真实launch-receipt及running投影，记录主审工具session43685、实际argv/cwd/运行相关env与PID/开始时间；追加本月志与续验报告的新run已启动、终态pending记录，保留085543失败原文，Latest5待真实终态后统一同步。 / Read the running112835 run metadata and /proc, then record actual launch provenance and the running projection. Append the observed launch and pending outcome to this monthly log and continuation report; preserve the085543 failure and defer Latest5 synchronization until the real terminal receipt. (local)
+
+### 11:32正式完整run启动记录 / Complete-run launch record
+
+- [eval] [exp] [完成/真实启动] 唯一新run为`out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835`；主审工具session43685实际运行`.venv/bin/python -u out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/launch.py`。/proc确认launcher108115→host108116→worker108549，worker argv及PPID由/proc实读，host metadata开始时间`2026-12-02T11:29:41.135869+08:00`，host.log首行11:29:44.657；launch-receipt保存真实argv/cwd/运行相关env及tick-resolution开始时间，status=running，终态pending。 / The lead's single actual launch in tool session43685 is confirmed against /proc and launcher metadata. Preserve actual command, working directory, relevant environment, process lineage and start times; running is an interim state. (local)
+- [env] [tune] [完成/副本] 17项输入只替换本run路径；profile/command/直接USD引用存在、六个既有Python编译通过，15cm无Y偏移及全部参数保持。source-changes.diff L1–L931保存当前HEAD325c7506加三source/三tests差异；metadata由输入keys重建，未复制旧结果/状态。旧run实际四项postprocess helpers均已包含并记录依赖。 / Copy17 inputs with run-path substitution only, validate references and compile all six scripts. Preserve the approved layout and all parameters, record the current scoped source diff and rebuild metadata from inputs. Include all four postprocessors and their dependencies. (local)
+- [docs] [docs] [完成/范围Diff] 仅在续验报告L5–L8插入最新pending与前次结果标识，并追加报告`docs/forge/LABUTOPIA_POUR_STIR_20261202.md:L443–L471`的新第19节及父审已展示检查的11:30全局RGB（97e6472c8b524b9983f268954e9ff95c.png）；修改前止于修复parity与后续运行计划，修改后保存已启动回执与pending终态。新建`launch-receipt.json:L1–L121`与`metadata.json:L1–L243`；metadata只把`status: prepared→running`并追加receipt/PID/观察时间，原scope及输入参数保留；`launch-receipt.json`为新文件。保留085543 failed置顶；Latest5待主审真实终态后同步。 / Append Section19 with observed launch provenance and pending outcomes. Update only the current run's status projection and provenance links, retaining its preparation scope and inputs. Preserve the earlier failed result and defer Latest5 until terminal evidence. (local)
+- [chore] [chore] [完成/边界] 本记录代理只读正在运行的进程，未再次launch、未发Action、未改source/config或任何执行输入，未预填ended/exit、未commit/push；父审继续独占物理动作监控及终态验收。 / The recording executor reads live processes without another launch, Action, source/config/input change, invented termination or publication. The lead retains motion monitoring and terminal acceptance. (local)
+
+- [docs] [docs] [完成/读回验证] 本次新增月志L689–L701与报告L5–L8/L443–L471、run metadata L1–L243及launch-receipt L1–L121已读回：UTF-8、围栏、行尾空白、报告全部相对证据链接及限定文档git diff --check通过；真实worker PPID=host108116，旧failed原文完整，ended/exit仍未填写。 / Read back this launch record and verify encoding, fences, whitespace, relative evidence links and scoped diff checks. Confirm the worker's actual host parent, preserve the complete previous failure and leave termination/exit fields pending. (local)
+
+### 2026-12-02 11:58:34 玻璃棒独立修复与续验计划 / Standalone glass-rod repair and continuation plan (Asia/Shanghai, UTC+8)
+
+- [policy] [fix] [计划/诊断] 父审已定位：QuerySemanticPlanBuilder._validate_mixture_sequence把独立stir/搅拌任务误判为必须包含两次倾倒的混合序列，导致玻璃棒调试被迫重跑R05/R03。 / The lead diagnosed that QuerySemanticPlanBuilder._validate_mixture_sequence applies the two-pour mixture requirement to standalone stirring, forcing rod debugging to repeat R05/R03. (local)
+- [policy] [fix] [计划/最小语义修复] 仅当len(specs)==1、唯一operation==stir且task_description不含mix、mixture或混合时，允许独立建立单一搅拌任务；其余既有混合序列完整性检查全部保持，包括显式mix/mixture/混合描述配single stir仍拒绝。 / Permit standalone creation only when len(specs)==1, its sole operation is stir, and task_description contains none of mix, mixture or 混合. Preserve every other mixture-sequence integrity check, including rejection of explicit mixture descriptions with a single stir. (local)
+- [policy] [fix] [计划/影响文件] 后续预期修改semantic_task_creation.py与test_semantic_task_creation.py，新增labutopia-glass-rod-stir-task.txt作为单棒semantic任务入口；当前只追加本月志，待实现后补真实文件路径、精确代码行号和前后Diff。 / Planned implementation changes semantic_task_creation.py and test_semantic_task_creation.py and adds labutopia-glass-rod-stir-task.txt as the standalone semantic-task entry. This step appends only the monthly log; actual paths, code ranges and before/after diffs will be recorded after implementation. (local)
+- [policy] [refactor] [计划/调用与证据] 单棒仍经既有AgentLoop/Coordinator/Runtime完成fresh observe→understand→feature→grasp→prepare→acquire→stir→place，使用本次真实qualified引用、准备和执行回执；不捏造引用或已完成倾倒，不使用legacy stir_cycle，不另建调度器或生命周期。 / Use the existing AgentLoop/Coordinator/Runtime path for fresh observation, understanding, features, grasping, preparation, acquisition, stirring and placement, with actual qualified references and receipts. Fabricated references, claimed prior bottle completion, legacy stir_cycle and parallel lifecycle/scheduling paths remain excluded. (local)
+- [policy] [refactor] [计划/架构归属] 任务组合语义属于generic workflow builder；几何、实测扶正与抽棒属于Isaac Adapter。持有、取消、结算、恢复继续由原Runtime/Coordinator所有；替换Provider无需改变调用方任务合同。freshness沿既有新观测、候选、准备与执行反馈链，由对应动作的真实证据维持。 / The generic workflow builder owns task-composition semantics; the Isaac Adapter owns geometry, measured alignment and extraction. Existing Runtime/Coordinator retain possession, cancellation, settlement and recovery. Provider substitution leaves caller contracts unchanged, and existing observation-to-execution evidence maintains freshness. (local)
+- [eval] [exp] [计划/最小反例验证] 使用同步和异步的真实builder生成单一stir任务，覆盖上述允许条件；显式mix加single stir仍须拒绝，并保持其余混合序列回归。最小反例直接暴露generic组合语义误绑两次倾倒，无需原生重放两瓶来证明建图。 / Exercise standalone stir generation through the real synchronous and asynchronous builders, retain rejection of explicit mix plus a single stir and preserve existing mixture regressions. These counterexamples expose the composition error directly without native bottle replay for graph creation. (local)
+- [env] [tune] [计划/运行隔离] 112835 run目前仍由父审监控执行，本步不重启、不修改其输入或既有run；后续单棒续验沿用已批准world−X 15cm、无Y偏移、棒架仍杯后布局，全部物理、碰撞、接触和运动安全阈值保持。 / The lead continues monitoring run112835. This step neither restarts it nor changes its inputs or prior runs. Standalone continuation retains the approved15cm world−X displacement without Y shift, the rack behind the beaker, and all physics, collision, contact and motion-safety thresholds. (local)
+- [eval] [exp] [计划/验证与发布记录] 既有抽棒修复source的795 passed、3 skipped为已执行离线证据，本步不为日志重跑测试；新语义改动完成后再记录相应真实验证。后续获准提交时补真实git commit hash，不预填；当前不commit/push、不启动仿真或Action，动态单棒成功待实际回执。 / The extraction repair already has recorded offline evidence of795 passed and3 skipped; this log-only step reruns no tests. Record actual validation after the semantic change, and an actual git commit hash when a later commit is authorized. This step performs no commit, push, simulation or Action; dynamic standalone success awaits real receipts. (local)
+
+### 2026-12-02 12:04:59 玻璃棒独立语义任务修复结果 / Standalone glass-rod semantic-task implementation
+
+- [policy] [fix] [完成/边界] generic QuerySemanticPlanBuilder._validate_mixture_sequence最前端增加唯一窄例外：单一stir且task_description.casefold()不含mix/mixture/混合时返回；docstring说明独立搅拌不是multi-reagent mixture。原mixture_requested之后的判定与所有错误检查逐字保持，Provider几何和Runtime所有权不变，未新增hash、schema或gate。 / Add only the prescribed standalone-stir exception at the generic builder's sequence validator. Document its distinction from a multi-reagent mixture and retain every subsequent check verbatim, with unchanged Provider geometry and Runtime ownership. (local)
+- [policy] [fix] [完成/精确范围] 修改examples/forge-skills/pick-place-workflow/src/pick_place_workflow/semantic_task_creation.py L133–L144；新增examples/forge-skills/pick-place-workflow/tests/test_semantic_task_creation.py L203–L276；新增examples/forge-adapters/isaacsim_lab/configs/labutopia-glass-rod-stir-task.txt L1–L55。 / The source change is L133–L144, added true-builder tests are L203–L276, and the new standalone task configuration is L1–L55 in the listed files. (local)
+- [eval] [exp] [完成/真builder测试] 新增12项参数化用例直接调用同步/异步build，经既有可替换_mixture_query端口绑定测试观测和候选：英文stir、简中搅拌、繁中攪拌均生成原五准备/动作节点加verify，唯一Action为stir；Query绑定source/destination、candidate/observation、参数和semantic_intent保持。英文MiX/MiXtUrE与中文混合配single stir均拒绝，既有五项invalid-mixture用例全部保留。 / Twelve cases call real sync/async builders through the existing replaceable Query fixture. Three-language standalone requests retain six nodes, one stir Action, query bindings, parameters and intent. Explicit mixtures still reject a single stir; all existing invalid-mixture cases remain. (local)
+- [env] [feat] [完成/单棒入口] 新task只含stir_glass_rod、depends_on=[]，description为“单独抓取GLASS_ROD，在BEAKER搅拌后返回原架位”。JSON读回与旧入口stir请求逐项比较，除去除pour_r03依赖外，sensor/labels/参数/semantic_intent完全一致；fresh证据、原Runtime取消/恢复、原架位、release/retreat/empty及双视角video_overlay=false要求保留。仅新增入口，15cm场景和全部安全阈值保持。 / The new entry contains only stir_glass_rod without dependencies. JSON matches the original stir request except removal of its pour_r03 dependency. Fresh evidence, existing Runtime handling, original-slot return, release/retreat, empty possession and both cameras without overlays remain; scene and safety settings are unchanged. (local)
+- [eval] [exp] [完成/原码复现] source修改前首轮6 failed/6 passed/22 deselected，3.94s，exit1（工具session80821）：4项为英文/简中同步异步被两次pour规则拒绝，另2项是本次测试误写destination opaque前缀。仅修正断言为既有destination://投影后，原source确认4 failed/8 passed/22 deselected，3.52s，exit1（session13337）；繁中原来已通过，六项explicit-mixture拒绝均通过。两次结果保留，不把测试断言错误归因production。 / The first original-source run contained four actual failures and two incorrect test prefix assertions. After correcting only those assertions, the original source reproduces four failures with eight passes. Traditional Chinese already passes, as do explicit-mixture rejections. Preserve both attempts and their distinct causes. (local)
+- [eval] [exp] [完成/相关回归] 下列三文件pytest只执行一次，工具session33081终态exit0，98 passed in5.40s；test_subtask_executor涵盖stir direction投影与缺失pour参数在动作前拒绝。既有Isaac抽棒source的795 passed/3 skipped保留原证据范围，本次未重跑Adapter/native。 / The single three-file regression run exits0 with98 passed in5.40s, including stir-direction and missing-pour-parameter contracts. Preserve the previous795/3 Isaac evidence as source-specific history; run no Adapter or native suite here. (local)
+
+原码复现命令 / Original-source reproduction command:
+
+```bash
+env PYTHONPATH=.:examples/forge-skills/pick-place-workflow/src .venv/bin/python -m pytest examples/forge-skills/pick-place-workflow/tests/test_semantic_task_creation.py -k standalone_stir -q --tb=short
+# First: 6 failed, 6 passed, 22 deselected in 3.94s; exit 1
+# Corrected assertion, production still original: 4 failed, 8 passed, 22 deselected in 3.52s; exit 1
+```
+
+修复后一次相关验证 / One post-fix related regression run:
+
+```bash
+env PYTHONPATH=.:examples/forge-skills/pick-place-workflow/src .venv/bin/python -m pytest examples/forge-skills/pick-place-workflow/tests/test_semantic_task_creation.py examples/forge-skills/pick-place-workflow/tests/test_agent_planning.py examples/forge-skills/pick-place-workflow/tests/test_subtask_executor.py -q
+# 98 passed in 5.40s; exit 0
+```
+
+#### 关键Diff / Key diff
+
+文件 / File: examples/forge-skills/pick-place-workflow/src/pick_place_workflow/semantic_task_creation.py L133–L144
+
+```diff
++        Standalone stirring is not a multi-reagent mixture.
+-        When a stir obligation is present, require two distinct observed pour
++        When a mixture is requested, require two distinct observed pour
++        if (
++            len(specs) == 1
++            and specs[0].operation == "stir"
++            and not any(token in task_description.casefold() for token in ("mix", "mixture", "混合"))
++        ):
++            return
+         mixture_requested = any(token in task_description.casefold() for token in ("mix", "mixture", "stir", "混合", "搅拌"))
+```
+
+测试前 / Before tests: standalone缺少真builder接受/explicit-mixture单stir拒绝的同步异步覆盖。测试后 / After tests: L203–L276增加12项请求级用例，检查六节点图、唯一stir、Query绑定及保留参数；不直接调用private validator或以手造SubtaskSpec替代build。
+
+新入口关键内容 / New entry excerpt (labutopia-glass-rod-stir-task.txt L4/L10–L30):
+
+```json
+{
+  "task_description": "单独抓取GLASS_ROD，在BEAKER搅拌后返回原架位",
+  "semantic_subtasks": [{
+    "subtask_id": "stir_glass_rod", "operation": "stir", "depends_on": [],
+    "parameters": {"radius_m": 0.009, "depth_m": 0.04, "turns": 2.0, "duration_s": 4.0, "direction": "ccw"}
+  }]
+}
+```
+
+- [docs] [docs] [完成/读回与范围] 新task JSON与原stir语义比对、validator剩余代码保持、UTF-8/围栏/空白及四文件diffcheck通过。本次只改上述source、tests、新task及追加本月志。父审继续监控112835；未启动仿真/Action，未修改既有run或source diff snapshot，未改CHANGELOG/报告，未commit/push，提交hash待真实提交后记录。 / Task JSON comparison, preserved validator tail, encoding, fences, whitespace and scoped diff checks pass. Changes are confined to the four authorized files. The lead monitors112835; this executor performs no simulation, Action, prior-run/snapshot, index/report or publication change. Record a hash after an actual later commit. (local)
+
+### 2026-12-02 12:06:47 独立搅拌修复文档与索引同步计划 / Standalone-stir repair documentation and index plan
+
+- [docs] [docs] [完成] 仅更新续验报告、本v18.3.4月志与CHANGELOG最近五版：记录独立stir误判、窄例外、source/tests/newtask精确行号、真实复现与98项no-motion验证，区分先前795/3 Adapter证据及待完成动态rod。以只读DB/闭合feedback记录112835唯一任务实际快照，保留历史及pending终态；最近五版使用December .4/.3/.2与November part5主.1（2026-11-30 21:24）/.0，原规则/Archive前缀保持。 / Update only the report, current monthly section and Latest5 with the standalone-stir fix, exact source ranges, actual reproduction and offline tests. Read the running task and closed feedback without actions, retain historical and pending results, and synchronize the five complete canonical versions while preserving rules and archive links. (local)
+
+### 2026-12-02 12:09:32 独立搅拌修复文档与索引结果 / Standalone-stir documentation and index result
+
+- [docs] [docs] [完成/报告与Diff] 报告docs/forge/LABUTOPIA_POUR_STIR_20261202.md L5刷新为“实作与离线验证完成，动态rod待回执”，L452去除重复worker PID；新增L473–L546第20–21节，记录generic窄例外、source L133–L144/tests L203–L276/newtask L1–L55、关键Diff、原码两次真实输出与98项命令/终态。修改前止于启动快照，修改后加入修复离线验收与当前只读快照，旧085543 failed和历史原文保持。 / Update current-state wording, remove a duplicate PID label and append the repair/test/runtime evidence with exact implementation ranges; preserve the earlier failed run and all historical outcomes. (local)
+- [eval] [exp] [完成/证据边界] 父审source/test/task Diff review无Blocker/Major；先前795 passed/3 skipped属于Isaac Adapter抽棒source，本次98 passed/5.40s/exit0属于generic no-motion语义改动。原码session80821为6failed/6passed（4缺陷+2错误测试前缀断言），纠正断言且source未改的session13337为4failed/8passed；本次只引用既有终态，不重跑测试。 / Attribute review and both test scopes precisely, retain the initial test-assertion error and corrected original-source reproduction, and reuse terminal tool receipts without rerunning tests. (local)
+- [eval] [exp] [完成/12:07:40快照] 2026-12-02T12:07:40.734384+08:00以mode=ro读取112835 DB：唯一task_d20fa877beb641f6 executing、terminal_at=null、6revision；R05 record/response succeeded且subtask_result completed/empty，三phase回执与闭合tail全succeeded；R03 record/response pending，rod尚无Action。照片仅布局证据，动态rod和完整任务结果pending。 / The timestamped read-only snapshot confirms completed/empty R05 with three successful closed phases, pending R03 and no rod Action; the task remains executing and terminal rod evidence remains pending. (local)
+- [docs] [docs] [完成/Latest5范围] CHANGELOG.md L1–L55规则/Archive前缀逐byte保持，L56–L1025完整同步December v18.3.4/v18.3.3/v18.3.2和November part5 v18.3.1（2026-11-30 21:24）/v18.3.0；未采用December同号.1跨月收尾替换November主记录。本月追加范围L770–L781，计划标记已完成；五版与canonical逐块一致，仅统一块间末尾换行。 / Preserve the exact rules/archive prefix and synchronize the complete five canonical versions from their correct months, retaining the November main .1 record and byte-equivalent block contents apart from separator newlines. (local)
+- [docs] [docs] [完成/验证与待提交] UTF-8、全部相对引用、Markdown围栏、行尾空白、三文件限定git diff --check及Latest5逐块读回通过。本次待父审提交范围仅报告、月志与CHANGELOG三档；配套已review实现为semantic_task_creation.py、test_semantic_task_creation.py与labutopia-glass-rod-stir-task.txt。未改source/config/out、未发Action/native、未commit/push；实际git hash待父审提交后记录。 / Verify encoding, all relative links, fences, whitespace, scoped diff checks and canonical block equality. This documentation step stages or publishes nothing and changes no source, configuration or run data; the lead owns the later implementation commit and its actual hash. (local)
+
+## v18.3.3 (2026-12-01 18:44) - codex
+
+### 双瓶倾倒与玻璃棒搅拌输入准备 / Pour-and-stir input preparation
+
+- [policy] [docs] [完成/准备] patch级：复用现有Agent semantic_subtasks与pour/stir能力，新增版本化`examples/forge-adapters/isaacsim_lab/configs/labutopia-r05-r03-stir-task.txt`，顺序pour_r05→pour_r03→stir_glass_rod，每项完整acquire/process/place，最终玻璃棒归架。R05/R03为reagent_bottle、GLASS_ROD为stir_tool、BEAKER为mixing_vessel；倾倒tilt1rad/hold2s，搅拌radius.009m/depth.04m/turns2/duration4s/directionccw。只用fresh qualified refs与既有恢复，不重放已完成动作或采用legacy cycle语义。 / Reuse existing semantic subtasks and pour/stir capabilities in a versioned task instruction: sequential complete bottle and rod cycles, explicit process parameters, final rod return, fresh qualified references and existing continuation semantics. (local)
+- [eval] [exp] [完成/准备] 从165856仅复制11启动/场景配置及3收尾脚本到两个独立时间目录：stir-cycle仅搅拌三阶段，r05-r03-stir为freshscene完整九阶段；路径、指令及录像文件名为本次差异，两个目录均保留每个composite subtask的Action reconciliation预算3600s，phase2700/replans4/provider12次15s与全部physics/motion/camera保持。metadata记录当前HEAD325c750645fa41eca1d1206e4931c190ea0b1c1a、输入来源、随机性/seed/checkpoint适用性及待启动，不复制DB/artifacts/PID/旧测试结论。 / Prepare isolated three- and nine-phase inputs from the prior run, with only new paths, instructions and video filenames; retain the3600s per-composite-subtask Action reconciliation budget, phase and recovery budgets and all physical/camera settings. Record real provenance and unstarted state without copied task state or results. (local)
+- [docs] [docs] [完成/准备] 六项架构归属：通用层保留任务依赖/能力语义；Adapter拥有tip/frame/kinematics；替换Provider无需改调用者；freshness仍为新capture至preparation/feedback原有lineage；Runtime独占生命周期/取消/结算/恢复且未知后果不重试；最小泄漏验证复用现有stir与semantic tests，不新增公共契约/控制器/hash/gate。先列精确pytest命令供主审确认，再执行已批准集中验证；JSON/语法/路径差异可先检查。仅准备不启动Isaac、不改外部LabUtopia或生产控制、不提交推送，保留无关RoboTwin改动。 / Preserve the six ownership boundaries and use existing no-motion stir/semantic regressions as the smallest integration evidence. Submit exact pytest commands before execution; prepare inputs only, preserving external assets and unrelated edits, with no native run or publication. (local)
+
+- [docs] [docs] [完成/更正] 经读取agent_host参数help与主审核实，execution-timeout-s不是whole-host总时限；第三子任务无需延长每项预算。撤回准备阶段3600/5400的错误命名，两目录均保留165856的3600s，不新增whole-task超时机制。主审已批准一次既有stir/semantic/guidance定向pytest组合，执行后保存完整命令与日志。 / CLI inspection confirmed a per-subtask reconciliation budget rather than a whole-host deadline. Keep3600s in both inputs; the lead approved one focused existing-test run and its saved command/log. (local)
+
+### 单棒原生运行授权计划 / Authorized native rod-only run plan
+
+- [eval] [exp] [完成/启动] 2026-12-01T18:51:24.563194+08:00主审亲读版本指令、单棒command/profile/metadata与配置diff，并核验26 passed/363 deselected后批准仅启动`v18.3.3-stir-cycle-184942`一次。启动前将新指令“无字幕、标签、说明卡”明确为“无字幕或额外文字叠加、说明卡”，保留场景物体标签；同步command及diff。通过既有launch.py独立Popen写launcher.log/真实PID/上海时间，收集host/worker receipt；单棒原生结果待测，完整九阶段目录不启动。 / The lead reviewed inputs and the26-test focused result and authorized exactly one rod-only native run. Clarify that video forbids added text rather than object labels, preserve all scene content, then launch the existing harness and record actual process/time receipts. The full nine-phase run remains pending rod evidence. (local)
+
+### 搅拌反馈分析与报告准备 / Stir feedback analysis and report preparation
+
+- [eval] [exp] [完成脚本/待闭合分析] 在单棒目录新增只读analyze_stir_feedback.py，--source支持完整任务复用。仅在phase-evidence及闭合stir process反馈可用后，流读紧凑timestamp/stage/joints/工艺tip/contact/grasp字段，调用生产evaluate_stir_feedback重算，与原artifact.measurements逐项比对；报告实测半径/深度范围、分阶段接触/抓取计数、实际连续同向圈数/时长与requested/evaluation_profile。保留失败/缺测，不从计划制造实测、不读正在写的大反馈，不导入Isaac或发动作。 / Prepare a read-only streaming postprocessor for closed stir receipts, recomputing production evaluation from compact measured fields and comparing artifact metrics. Support another source directory, preserve missing/failure states, and perform no simulation or motion. (local)
+- [docs] [docs] [完成/报告准备] 新增docs/forge/LABUTOPIA_POUR_STIR_20261201.md，记录既有26项通过、任务参数/归属、两个独立输入与单棒已启动事实，所有原生结果明确pending；补当前版本精确范围/Diff/Latest5，不修改历史报告、生产或运行输入。 / Add the current experiment report with focused-test evidence, ownership, inputs and actual rod-only launch; native outcomes remain pending. Synchronize this version and index while freezing source and running inputs. (local)
+
+### 单棒建任务前拒绝与完整任务启动更正 / Pre-task rod rejection and full-task launch correction
+
+- [eval] [exp] [完成/无动作] 单棒184942于18:52:54在任务创建前被既有_validate_mixture_sequence规则拒绝：stir需两个不同试剂pour后对同一目标容器执行；acceptance.tasks=[]，进程退出、无phasevideo。此前26项过滤测试未覆盖跨请求混合顺序规则，不能把该拒绝称为搅拌能力或物理动作失败。保留原始acceptance/日志，不对空tasks调用terminal extractor。 / The rod-only request was rejected before task creation by the existing two-pour-then-stir mixture policy. No task or motion video exists; the focused26 tests did not cover this cross-request rule. Preserve evidence without presenting it as a native stir failure or extracting a nonexistent task. (local)
+- [eval] [exp] [完成/完整任务启动] 主审核对完整输入满足two distinct pours→same BEAKER→stir，决定不扩大修改单棒策略；唯一补跑test_semantic_task_creation.py全文件，pass后启动既有完整v18.3.3-r05-r03-stir-184942目录一次，记录真实launcher/host/worker/时间。保留全部生产、物理、工艺参数与预算；只读分析脚本复制至完整目录并默认分析本目录闭合证据。 / The lead approved the existing complete mixture request, one full semantic-builder test file, then exactly one full-task launch if it passes. Keep production, physics, parameters and budgets unchanged and copy the postprocessor to the actual full-run directory. (local)
+
+### 实际准备、验证与完整运行交接 / Preparation, validation and full-run handoff
+
+- [eval] [exp] [完成/准备] 新目录`out/labutopia-quality-20261201/v18.3.3-stir-cycle-184942`与`v18.3.3-r05-r03-stir-184942`各14输入文件：10字节一致，profile/station仅路径，command仅路径/任务，compile仅文件名；归一后12/14完全一致。JSON/AST与现有SemanticSubtaskRequest验证通过，准备时无旧DB/artifacts；源HEAD`325c750645fa41eca1d1206e4931c190ea0b1c1a`，branch`feature/planning-loop`。全部60/60N、.02/.2m/s、retain4mm与双窗无额外文字保持；资源检查GPU空13545MiB、RAMavailable11Gi、磁盘/home47G、/tmp11G，swap已用14Gi/15Gi，启动前无Isaac/host。 / Prepared isolated input copies and validated syntax, request types and normalized differences while preserving source settings. Saved provenance and observed resources; no old task state was copied. (local)
+- [eval] [exp] [完成/离线] 单棒目录`focused-tests-command.txt`/`focused-tests.log`记录已批准agent_host+phase_motion+subtask_executor+cycle_protocol的`-k 'stir or semantic or guidance'`一次组合：26 passed、363 deselected、3.00s。完整目录`semantic-tests-command.txt`/`semantic-tests.log`补test_semantic_task_creation.py全文件：22 passed、4.18s。均用165856既有PYTHONPATH与.venv/bin/python；未重复其他包或改测试/生产。 / The approved focused combination passed26 tests; the later full semantic-builder file passed22. Commands and logs are retained separately; these are no-motion evidence, not native stirring success. (local)
+- [eval] [exp] [完成/启动，结果pending] 完整目录18:56:41.871163+08启动，launcher3384075/host3384077/worker3384601，host时间18:56:41.888834；launch-receipt.json已保存实际值供收尾extract；task_id=task_ab15b8c671f4455a，已确认executing。单棒已退出且无动作；本次唯一活动完整run为R05→R03→GLASS_ROD，不再额外启动。 / The complete mixture task launched with recorded process/time receipts; its native outcome remains pending, distinct from the earlier rod-only pre-task rejection. (local)
+- [docs] [docs] [完成/交接] 新报告`docs/forge/LABUTOPIA_POUR_STIR_20261201.md` L1–L89记录语义/参数L7–L20、来源/差异L21–L35、架构L36–L46、测试L47–L61、单棒拒绝L62–L69、完整启动/分析pendingL70–L89。原生结果待主审后续反馈，未填成功、未来commit或推送。 / The new report separates configuration, contract evidence, the policy rejection and pending native execution; no future result or publication is invented. (local)
+
+### 文件范围与关键Diff / File ranges and key diff
+
+- [policy] [docs] [新增] `examples/forge-adapters/isaacsim_lab/configs/labutopia-r05-r03-stir-task.txt` L1–L123：完整可复用semantic JSON与执行要求，显式顺序、标签/类别与全部参数、归架及已有恢复边界；视频禁止额外文字叠加，保留场景标签。 / Add a reusable full semantic instruction with explicit order, targets, parameters and return/recovery requirements; physical labels remain visible. (local)
+- [eval] [exp] [新增/local] 两目录`command.json` L1–L14，`launch.py` L1–L48及`host_with_replay_timeout.py` L1–L16沿用；`compile_live_video.py` L70仅更新含搅拌文件名，L1–L111其余动态receipt/full-decode/帧数策略保持。单棒/完整metadata当前分别L1–L80/L1–L148，包含准备来源与harness追加实际启动值；普通configuration-changes.diff记录具体差异。 / Reuse launch, phase timeout and dynamic closeout mechanisms; change only input paths/task and video filename and record provenance. (local)
+- [eval] [exp] [新增/local] 两目录`analyze_stir_feedback.py` L1–L165：L16–L21紧凑字段，L32–L42闭合header/tail，L45–L69范围与有效计数，L72–L116实际assignment参数/生产评估/逐字段对比，L119–L165默认自身或--source及JSON/Markdown输出。AST通过，未执行，等待闭合phase-evidence；不导入Isaac/不读活动blob/不改变评估规则。 / Prepare a read-only compact streaming analyzer using actual assignment parameters and the unchanged production evaluator. Syntax passes; native feedback analysis remains pending. (local)
+
+```diff
+- semantic_subtasks: pour_r05 -> pour_r03
++ semantic_subtasks: pour_r05 -> pour_r03 -> stir_glass_rod
++ stir: radius_m=.009, depth_m=.04, turns=2, duration_s=4, direction=ccw
+  execution-timeout-s=3600 (per composite subtask); physics/motion/camera unchanged
+- output: R05_R03_场景与轨迹修复_全局与腕部.mp4
++ output: R05_R03_倾倒搅拌归架_全局与腕部.mp4
++ closed stir feedback -> original evaluate_stir_feedback -> measured comparison
+```
+
+- [docs] [docs] [完成] 当前v18.3.3准备及启动已执行状态与完整Latest5同步；历史版本原文保留，检查UTF-8/围栏/索引全文与归档一致/git diff --check。本轮未提交推送，生产与运行输入冻结；完整任务pending，后处理只准备未执行。 / Synchronize only this current entry and the full Latest5 index, preserving history and validating text/diff integrity. No commit/push; production and run inputs are frozen and native results remain pending. (local)
+
+### 玻璃棒候选离线可达性诊断计划 / Offline rod-candidate reach diagnosis plan
+
+- [eval] [exp] [完成/离线诊断] 2026-12-01T19:13:28.914440+08:00主审发现当前GLASS_ROD初始抓取world约[.20827134,-.07892287,.79355366]与旧部署base的独立位置IK最小残差约.119871m，需核实真实候选坐标链。仅在完整run新增diagnose_rod_reach.py，读取同capture grasp-predictions/calibration/observed-geometry全部杆候选，沿production provider_from_tcp转换TCP；使用既有独立Lula与旧preview记录基座，先以本run闭合R05 acquire少量样本验证FK残差不拟合，再固定随机seed0/10初值做position-only bounded IK及既有full-pose localIK。保存候选目标/最近解/残差/状态与基座误差限制，不做collision资格化或轴对称猜测，不导入SimulationApp/不发控制/不更改运行、场景、资产或生产，完成停写。 / Diagnose every current rod grasp through the exact provider transform using standalone Lula and a recorded deployment base, first checking FK against closed R05 samples. Bound the search to10 starts with seed0, save numerical outcomes and provenance, and make no collision-feasibility or live-motion claim. (local)
+
+- [eval] [exp] [完成/环境修正] 首次离线诊断在导入pure helper时因PYTHONPATH缺repo根目录而报ModuleNotFoundError:PhyAgentOS，尚未FK/IK、无仿真动作；保留日志并补本run既有metadata Python路径。经主审确认，若两原候选均不可达，再限定比较rack+rod整体world位移(-.40,0)、(-.45,0)、(-.45,+.10)m，保持z/旋转、robot和其他器材；用实际composed scene bounds比较桌面及beaker/bottles交叠，仅离线表，不生成或修改场景，不把bbox/IK当collision资格化。 / Preserve the initial import-path failure and reuse recorded package paths. If original targets remain out of reach, compare only three approved rigid translations of rack plus rod using composed scene bounds and bounded IK; create no new scene or motion and make no collision admission claim. (local)
+
+- [eval] [exp] [完成/原位诊断] `diagnose_rod_reach.py` L1–L158与`rod-reach-command.sh`仅独立Lula。候选733706c5...的两原TCP world分别[.2082713395,-.0789228730,.7935536599]/[.2082713394,-.0789228704,.8935536647]；同capture calibration0e31367f...、geometryf707e9d1...，production provider_from_tcp精确转换。固定0的10初值position-only最佳残差119.871491/95.251716mm，原full-pose localIK均0/10。当前闭合R05 acquire969e6feb...流读1274样本仅选5条校验，FK最大残差23.167170µm/2.1816814e-8rad，旧base未拟合。所有原始target/closest q/TCP/residual/solverstatus见rod-reach-diagnosis.json/md；有限多起点不是全局不可达证明。 / Exact candidate transforms and bounded standalone solves retain large original-position residuals, while five current feedback samples quantify the small historical-base discrepancy. Preserve every numerical result without claiming global infeasibility or collision qualification. (local)
+- [eval] [exp] [完成/限位与轴对称] 只读composed robot USD读取实际author七关节limits，保存rod-reach-authored-joint-limits.json；与Lula URDF存在差异（joint4/6等），本诊断优化使用部署USD边界，保留URDF对照。当前Provider仅为qualified reagent_bottle输入acquire grasp_symmetry，杆候选未有此metadata，故未凭杆外形扩姿态。 / Bounds come from the composed deployed robot USD rather than different URDF limits; current rod inputs carry no acquisition symmetry authorization, so original orientations are retained. (local)
+- [eval] [exp] [完成/有限布局比较] `diagnose_rod_layout.py`仅计算主审指定rack+rod整体平移(-.40,0)、(-.45,0)、(-.45,+.10)m，未生成/修改场景。6个translated位置IK最佳≤1.93e-12m，但原production full-pose localIK均0/10；按原加权残差的最好position/rotation分别29.993mm/.63129rad、30.247mm/.58325；22.135mm/.42977、21.303mm/.35937；20.037mm/.37947、18.717mm/.30293。只说明位置进入可达域，尚无合格姿态或路径。 / The six translated target positions solve numerically, but none of their10 original-pose local solves meets existing full-pose tolerance. These results do not authorize a layout or motion. (local)
+- [eval] [exp] [完成/几何范围] rod-layout-composed-bounds.json读取可见当前source scene table/rack/rod/beaker与8瓶bounds，忽略隐藏旧资产；3布局均在tableXY内且AABB不交beaker/bottles，rack至beaker间距14.802455/64.802455/64.802455mm。整个TubeRack包含其子试管；source bounds未混称当前物理位姿，静置位移与机器人扫掠不在此检查内，离线wrapper默认metersPerUnit.01不改为实际缩放根因。结果见rod-layout-diagnosis.json/md；脚本语法/两离线命令exit0，运行Isaac/生产/场景未改，交主审布局裁决后停写。 / Source visible AABBs remain on the table and separate from listed vessels; they do not include dynamic settling or robot sweeps. Preserve the distinction between source geometry and runtime physics, with no scene or production edits. (local)
+
+### 重摆后Oracle姿态重算计划 / Regenerated oracle poses after layout translation
+
+- [eval] [exp] [完成] 2026-12-01T19:23:05.771502+08:00主审指出旧布局诊断仅平移TCP而固定姿态，不等于真实重摆后oracle按新world_points和approach_base_xy重算姿态。读取原同capture杆点云与端点，实际调用现有rod_grasp_candidates；重算(-.40,0)、(-.45,0)、(-.45,+.10)，仅补(-.55,+.10)、(-.60,+.10)m，先以现有可见bounds检查桌面/烧杯/瓶相交，再对重生成候选做原fullpose localIK。保留旧报告，新报告显式区分provider重算与固定pose；不复测原位10seed/FK，不扩轴对称或其他布局，不改生产、scene、运行或发动作。 / Regenerate the actual provider poses from translated observed points for exactly five approved layouts, checking source bounds before full-pose IK. Preserve and distinguish the prior fixed-orientation study; do not repeat original solves/FK checks or change simulation, production or scene. (local)
+
+- [eval] [exp] [完成] 2026-12-01T19:27:56.499756+08:00主审限定追加：仅首个有fullpose解的(-.55,+.10)m布局，检查实际target/approach与12/18cm预抓fullIK，以及原rack非目标tube相对手爪几何；另仅(-.45,+.10)m将同shaft接触点及方向一起绕杆轴π作provider方向修复假设，保留现有语义资格参数并只算full/preIK。明确假设候选不是当前生产结果，几何/IK不是collision readiness；不改场景或当前任务。 / Extend only the first numerically solvable layout with two bounded pregrasp offsets and nearby-tube geometry. Separately test one explicitly hypothetical opposite-side rod candidate at the approved layout, without changing production, scene or running task. (local)
+
+### 杆候选接近方向修复与器材布局 / Rod approach correction and apparatus layout
+
+- [sense] [fix] [完成] 2026-12-01T19:31:19.125849+08:00主审依据实际坐标链与有限IK裁决：仅Adapter oracle_grasp_geometry.py的rod候选改为从base侧接近，approach取toward_base反向后投影到杆轴垂面，径向offset随新approach保持原公式；bottle、公共Task/Runtime/contract、安全阈值不变。补vertical/horizontal/tilted杆几何与pregrasp意义测试，一次执行test_oracle_grasp.py和test_visual_perception.py。 / Correct only the Adapter rod approach sign, preserving shaft offset, bottle behavior, public contracts and safety thresholds; test actual pregrasp geometry and frame invariants. (local)
+- [env] [exp] [完成] 新versioned stir scene仅整体移动TubeRack及GlassRod world[-.45,+.10,0]，从composed原xform正确覆盖，保留子试管/支撑/标签/collision并同步storage slot元数据；新独立完整run复用184942全部输入参数，修改场景/revision/path，先检查真实composed几何及physics target路径，暂不启动。 / Prepare a versioned rack-and-rod translation and isolated full-task inputs, preserving apparatus and physical parameters; validate composed geometry and existing physics targets before native review. (local)
+- [eval] [exp] [完成] 经主审授权本地stop watcher仅在旧184942第三阶段place闭合succeeded、R05 release/empty且无第四段video时，校验host3384077 cmdline含旧run后发送一次SIGINT，保存原始证据/时间/退出；错过边界不动进程。不改DB/acceptance、不删除旧run；当前worker已加载源码，运行输入冻结。 / A controlled watcher may interrupt only the verified released R05 boundary before a fourth motion video, with exact host identity and retained evidence; otherwise leave processes untouched. (local)
+
+- [eval] [exp] [完成] 2026-12-01T19:35:14.424752+08:00按主审规格另备native_rod_qualification.py与独立probe workspace；复用compose_host的engine/build_visual_providers/build_labutopia_runtime，allow_live=False，经PerceptionBindingAdapter fresh capture链与正常process_features/prepare_process_features/grasp_task_affordances Queries验证新布局接近路径，保存实际request/response，关闭资源。仅准备脚本交审，不启动Isaac，不建单棒Agent任务、不用LLM或手工候选。 / Prepare an isolated native Query-only qualification script using the existing runtime composition and fresh binding chain; save real requests/responses and close resources. No launch or action is authorized in this preparation step. (local)
+
+- [env] [exp] [完成] 2026-12-01T19:38:32.952640+08:00主审发现默认profile并非已验证实跑输入：run沿用finger摩擦2/1.5、60/60N与.02/.2速度、retain4mm及不同候选集合，robot另有固定腕相机。因此新增独立stir profile/station/motion/physics/robot配置，取已验证run参数；robot以现有elevated为sublayer仅补armcamera。newrun路径归一后对应tracked模板且composed机器人等价，不改共享默认。 / Preserve the actual validated force, friction, retention, candidate and wrist-camera inputs in separate versioned stir configurations, with normalized run equivalence; do not silently fall back to shared defaults. (local)
+
+- [eval] [exp] [完成/已启动闭合] 2026-12-01T19:40:30.864408+08:00主审审阅纯Query脚本及composed scene通过，修正profile读取为from_json保留worker所需profile_path；授权仅193514独立probe执行一次fresh Query资格检查。完整九阶段仍未启动；probe期间输入固定，记录启动PID/时间和真实结果。 / Parent approved the isolated Query-only native probe after preserving profile_path with from_json and reviewing composed geometry; the complete task remains unstarted. (local)
+
+### 原生Query暴露的工作端接线修复 / Working-end wiring exposed by native Query
+
+- [sense] [fix] [完成] 2026-12-01T19:45:03.872599+08:00193514原生probe完整fresh链成功且geometry_qualified2，但affordance选定单工作端后visual.resolve仍要求两个端点，产生grasp_approach_target_unavailable，尚未进入IK。按主审裁决给validate_selection仅Python内部kw-only working_end_selected=False；public默认仍严格两distinct rod ends+rim，resolve(stir)使用单已选端+rim模式，capture/entity/ref/kind/role检查复用，_object_origin仍从同capture两端求中心。 / The native Query exposed a mismatch between selected single working-end context and public two-end feature validation. Add only an internal selection mode while preserving public two-end requirements and all lineage checks. (local)
+- [sense] [fix] [完成] _working_endpoint按feature.tip_world比较离grasp距离，与resolve实际执行tip一致；保留shaft/ambiguity/endmargin。真实affordance→visual.resolve/qualify→仅替代native engine的集成证明远端tip进入probe，public单端/错capture/未知ref/中点仍拒；运行visual_perception+oracle_grasp两文件一次，暂无新原生启动授权，不改Runtime/公共schema/mixture规则。 / Select the physically farther tip rather than the feature origin and test the real Adapter chain with only the native engine substituted; preserve ambiguity, safety and public validation. (local)
+
+- [eval] [exp] [完成/已启动闭合] 2026-12-01T19:51:30.347817+08:00主审确认工作端修复两文件119 passed/1.21s及diff通过，批准以同193514脚本/profile在新隔离目录`v18.3.3-native-rod-working-end-195130`执行一次Query-only原生资格检查。先保存当前两个生产文件普通diff与HEAD/输入/测试来源；allow_live=False，无Task/Action，首次probe原始失败不覆盖，完整九阶段仍未启动。 / Parent approved one isolated fresh Query-only qualification after119 passing tests and source review. Preserve the current two-file source diff and provenance, keep the first failure intact and do not launch the full task. (local)
+
+- [docs] [docs] [完成] 2026-12-01T19:52:36.246975+08:00主审核对119项后要求同步当前报告：旧184942已在R05归位empty边界受控停止，九阶段未完成；当前HEAD+两处Adapter修复、新布局与可复现配置、首probe失败及新probe运行分开记录。仅更新本版本月档/报告/完整Latest5及newrun来源diff，不改历史或运行源码配置，不提交推送。 / Update the current report and entry to distinguish the controlled old-run stop, two reviewed Adapter fixes, reproducible layout inputs, first Query failure and active isolated recheck. Preserve history and frozen running source/configuration; no publication. (local)
+
+- [eval] [exp] [完成/已启动运行中] 2026-12-01T19:54:49.171384+08:00主审核验195130闭合qualification_available：scene revision前后一致、0视频/0反馈；低位杆候选因rack碰撞拒绝，高位18cm短接近通过IK/连续性/workspace/collision。该证据仅短接近资格，不是完整acquire/stir成功。批准以既有launch.py启动193514新fresh九阶段任务一次，保存当前两生产修复/测试/配置普通diff、真实HEAD、probe结果与启动PID/上海时间；输入/生产冻结，仍保留原运动阈值/预算/真实双窗无字，不另起任务。 / The lead approved exactly one fresh complete nine-phase run after the isolated Query qualified the high rod candidate while rejecting the rack-colliding lower candidate. Preserve source/input provenance and actual launch receipts; short-approach evidence is not full acquisition or stirring success. (local)
+
+### 杆修复、可复现配置与原生资格结果 / Rod fixes, reproducible configurations and native results
+
+- [sense] [fix] [完成] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/oracle_grasp_geometry.py` L46,L236–L239：rod approach取toward_base反向后垂直化，原径向offset跟随新approach；瓶子路径不改。`visual_perception.py` L752–L775按tip_world选远工作端，L1174/L1316–L1364只在内部resolve启用单端+rim，public仍两distinct端+rim；不扩公共schema或Runtime。 / Correct the rod pregrasp side and actual far-tip selection, with an internal chosen-end validation mode that preserves the public two-end contract and lineage checks. (local)
+- [eval] [fix] [完成] `tests/test_oracle_grasp.py` L217–L267验证vertical pregrasp在base侧、水平/斜杆正交右手/轴/径向/工作端余量；`tests/test_visual_perception.py` L1783–L1902验证实际远端tip与axis、真实affordance→resolve→qualify跨层集成，仅替代native engine，public单端/错capture/未知ref/错误role拒绝，原中点歧义保留。第一轮115 passed/1.15s、第二轮119 passed/1.21s；完整命令/log见193514的rod-approach-tests与rod-working-end-tests文件。首轮简写PYTHONPATH缺robotwin20的collection错误已保存，沿已记录完整PYTHONPATH修正后通过；未误计失败为通过。 / Meaningful geometry and real Adapter-chain regressions pass, with a preserved and resolved initial import-path collection error. (local)
+- [eval] [exp] [完成] 旧184942三阶段R05实际成功后，watcher仅在release/empty、第三place闭合与无第四视频边界核验host3384077后，于19:32:08.902847+08发送一次SIGINT，19:32:12.904406+08确认退出；controlled-stop-receipt保留原始依据，R03/杆未运动，九阶段未完成，不改DB或acceptance。 / Preserve the original task as an interrupted partial run after the verified released R05 boundary; do not relabel it as complete or rewrite persisted state. (local)
+- [env] [exp] [完成] 新versioned配置位于Isaac Adapter configs：labutopia-ridgebase-stir-scene.usda L1–L23整体rack+rod平移[-.45,+.10,0]及storage_slot；stir.json L1–L34、stir-station.yaml L1–L95、stir-motion.json L1–L112、stir-physics.json L1–L74、stir-robot.usda L1–L24组成独立可复现输入。motion/physics字节保持184942实跑值，六模板与newrun路径归一一致；robot488 composed prim属性/世界变换等价，14可见Mesh平移顶点最大残差5.41234e-16m，10physics路径存在，table/beaker/bottles不动。外部资产和共享默认不改，源AABB不当作native collision证明。 / Version the complete validated apparatus configuration, preserving actual forces, friction, retention and camera geometry rather than silently using different defaults. Source geometry checks remain distinct from native collision evidence. (local)
+- [eval] [exp] [完成/首probe] `v18.3.3-native-rod-qualification-193514`于19:40:30.864408+08/PID3525299启动，19:41:32.399151+08关闭：fresh链与geometry2通过，resolve因单端/两端接口不一致拒绝2候选，尚未进入IK。原始qualification_unavailable、physics10b5faa082514f8a871b5e7a1655d751与0video/0feedback保留。 / The first native Query reproduced the chosen-end wiring failure before IK; its independent evidence is retained unchanged. (local)
+- [eval] [exp] [完成/第二probe] `v18.3.3-native-rod-working-end-195130`于19:51:30.356828+08/PID3539670启动，19:52:29.306972+08关闭，qualification_available。revision450cff5f4a984fd3a4afecee7280ca5e:0前后一致，0video/0feedback；低位.793554m候选两距离均finger→rack1939碰撞拒绝，高位.893554m候选12cm分支不可行、18cm短接近available。真实资格工件a3a35a0eabd948a68ee2e0fce8b5632d/6b357fe7f6cb4b498cb780e0de3b6cc9，physics8af3031e8fa745e89b1ee58f14d074b1。仅Query短接近资格，不是完整acquire或stir成功；allow_live=False，无Agent任务/Action。 / The isolated recheck qualifies only the higher candidate's18cm approach, retaining real collision rejection for the lower candidate and unchanged scene identity; no physical task outcome is inferred. (local)
+- [eval] [exp] [完成/已启动待终态] 主审据第二probe批准新`v18.3.3-r05-r03-stir-nearside-193514`一次完整任务，19:54:49.189940+08由launcher3544579启动，host3544580、worker3545456；HEAD325c750645fa41eca1d1206e4931c190ea0b1c1a+source-changes.diff记录两生产修复/测试/版本输入，launch-receipt保存实际时间/PID，metadata保留119项及probe来源。实际九阶段结果pending，输入与生产冻结，主会话监控；不另起任务或提交推送。 / Launch the reviewed fresh nine-phase task once, with actual source provenance and process receipts. Outcome remains pending; freeze code/inputs and hand monitoring to the lead. (local)
+
+```diff
+- rod approach = perpendicular(toward_base, shaft_axis)
++ rod approach = perpendicular(-toward_base, shaft_axis)
+- _working_endpoint: feature.origin_world
++ _working_endpoint: feature.tip_world
+- validate_selection(request)
++ validate_selection(request, *, working_end_selected=False)
++ resolve(stir): working_end_selected=True  # public Query still two endpoints
++ stir-scene: TubeRack and GlassRod world translation(-.45,+.10,0)
++ separate stir profile/station/motion/physics/robot with validated prior parameters
+```
+
+- [docs] [docs] [完成] 当前报告更新旧任务受控停止、离线诊断与两处修复、配置可复现性、首probe失败/第二probe短接近通过、新九阶段正在运行；本版本完整Latest5同步，历史版本原文保留。尚无本轮commit/push，运行输入来源不冒称已发布。 / Update the current report and full index entry with distinct evidence layers and the pending full-run outcome, preserving history and actual unpublished source provenance. (local)
+
+- [docs] [docs] [完成/交接] `docs/forge/LABUTOPIA_POUR_STIR_20261201.md` L1–L171补齐真实状态、L91–L157诊断/源码范围/命令与配置等价、L159–L171两次probe和新启动；月档本版本L221–L334，Latest5全文同步。launch-receipt补worker3545456与task`task_893b8d44d7a44066`（当前executing）。UTF-8、Markdown围栏、五版本canonical全文与历史保留、git diff --check通过；生产/输入冻结，停写交主审跟进终态，不提交推送。 / Complete the current report and full canonical log entry, record the actual worker/task, validate text and diff consistency, and hand off the still-pending experiment without publication. (local)
+
+- [eval] [exp] [完成/只读诊断] 2026-12-01T20:07:28.146527+08:00主审发现193514已闭合R05 acquire路线b1bc9a14bd9348f7beb56e9140d0e654的direct_pregrasp8533帧/总名义150.85s，旧184942路线a966b1242ffc4312aa532d0587b7006a仅721帧/18.5667s。仅在新run out写只读计时诊断脚本，对两闭合route分stage计算joint travel/相邻步长及continuous_joint_path的uniform knot与全局clock限速主导项；唯一离线假设为保留全部knots/C2/零端速度的joint chord-length参数化，实算速度/加速度/关节限位/偏离原几何段，不认定collision合格。生产/活动输入冻结，不启动native、不放宽阈值或重测大套件。 / Diagnose the closed old/new acquisition routes and one bounded chord-length timing hypothesis, preserving every knot and endpoint conditions. Quantify dynamic limits and geometric deviation offline without collision-admission claims, motion or production changes. (local)
+
+- [eval] [exp] [完成/只读诊断] 2026-12-01T20:10:58.948505+08:00主审核定唯一追加布局诊断：原184942同capture cloud/endpoints整体平移[-.45,0,0]，使用已修复production rod_grasp_candidates与相同provider_from_tcp/USDlimits/既有10seed，计算两grasp及12/18cm pregrasp fullIK，并列源桌内范围和各瓶/杯AABB间隙。当前rack y+.10使R05原π候选碰架，诊断目的为裁决布局而非用重定时掩盖；不改scene/生产/当前运行、不启动SimulationApp，保存独立结果不覆盖旧报告。 / Evaluate only the approved zero-y-shift layout through the corrected production rod generator, the existing bounded seeds and source geometry. This informs the layout decision while preserving the active run and all prior evidence; numerical IK is not native collision qualification. (local)
+
+- [eval] [exp] [完成/计时量化] 新out脚本`193514/diagnose_acquire_timing.py` L1–L148仅读两个闭合readiness，分组复用_time_phase_route边界；uniform结果与生产函数及原execution_steps逐样本差均0。新direct_pregrasp74knots/11.398510rad/最大步.360253rad，区间索引59（0-based）的joint1主导：dq/ds峰30.336814、d²q/ds²峰3731.864874，quintic全局velocity预算142.203815s大于acceleration128.913668s，故8533帧142.216667s；旧61knots/5.865657rad/.042695，721帧12.016667s。grasp旧171→新271帧、lift76→101；open/close与hold保持原值，全部route名义18.566667→150.85s。 / Exact reproduction identifies the large joint1 transition in the new pregrasp as the uniform-parameter global-clock bottleneck; stage and boundary accounting matches both recorded routes. (local)
+- [eval] [exp] [完成/唯一假设] 同一全部knots、natural cubic C2及quintic零端v/a，仅把uniform参数换joint-L2累计弦长，新pregrasp1630帧27.166667s，全route假设35.40s。command maxv/a=.319262/.620726（原限制.4/.8），解析样本maxa=.623540，精确cubic极值最小jointlimit余量.011449rad；knot误差4.44e-16rad、C2残差1.25e-12、端v/a=0。每原段129采样的最大偏离L2=.067524rad/L∞=.040576rad，高于uniform自身.046512/.034578rad，属于变化后的几何曲线，未做workspace/swept-collision，不是可执行资格。 / Chord parameterization reduces the offline timing bound but changes interpolation geometry; report dynamic/limit checks and sampled deviation without claiming collision admission. (local)
+- [eval] [exp] [完成/单布局] `193514/diagnose_rod_zero_y_layout.py` L1–L74读取原同capture云/端点，以当前已修复production rod生成[-.45,0,0]的两候选并沿原provider_from_tcp/USDlimits/10seed fullIK。低位grasp7/10、pre12cm6/10、pre18cm8/10；高位4/10、8/10、7/10。target约[-.235941273,-.08033408,.793553660/.893553665]，approach[.936239911,-.351361393,~0]。两移动源AABB均桌内且不交瓶/杯；rack→BEAKER64.802455mm、rack→R05184.815047mm，所有逐物体间隙在JSON/Markdown保留。无新基座拟合或native，不能将数值IK/源AABB视为运行碰撞合格。 / The one approved zero-y-shift layout has bounded full-pose grasp/pregrasp solutions and source clearance; native path qualification remains separate. (local)
+- [docs] [docs] [完成/诊断交接] 原始数值分别保存`193514/acquire-timing-diagnosis.json/md`与`rod-zero-y-layout-diagnosis.json/md`，命令及stdout各独立保存；两个脚本语法/执行exit0，未跑额外测试套件。主审另已从当前probe确认π姿态被新rack阻挡，选2.356轴角与路线改变是场景因素，本计时诊断不代替布局裁决、不改活动任务输入或生产。当前版本Latest5同步；本次只新增只读诊断与日志，停写交主审，不提交推送。 / Preserve the standalone numerical reports and commands, keep active source/configuration frozen, and hand the bounded evidence to the lead without motion or publication. (local)
+
+```diff
+# Offline hypothesis only; production remains unchanged.
+- knots = linspace(0, 1, len(points))
++ knots = cumulative_L2_joint_chord / total_L2_joint_chord
+  natural CubicSpline; same quintic clock and .4rad/s/.8rad/s² bounds
+  every original knot retained; no collision/workspace qualification claim
+```
+
+### 居中架位修正与三对象Query准备 / Centered apparatus and three-object Query preparation
+
+- [env] [exp] [完成/准备] 2026-12-01T20:16:25.623888+08:00主审裁决采用rack+rod整体[-.45,0,0]m，去掉阻挡R05原π抓取的额外world y+.10；计时弦长假设不进生产。只从193514复制输入/收尾脚本到新centered目录，更新scene/station/profile revision与slot世界坐标，保留rod/rack相对结构、物理/运动/camera/任务预算；同步版本化stir模板而不改活动193514副本。读取actual composed顶点/相对变换/bounds/physics paths并保存普通diff。 / Prepare an isolated centered apparatus layout that removes the demonstrated rack obstruction, preserving all other validated inputs and leaving chord retiming as an offline hypothesis. Update versioned templates without touching the active run copies. (local)
+- [eval] [exp] [完成/准备] 新目录仅准备同一engine依次R05、R03、GLASS_ROD的Query-only脚本；各自正常fresh binding→process_features→prepare→affordance，pour取本次Query第一有效source rim+dest rim，stir两端+rim，全部真实opaque refs。记录每组请求/输出、瓶轴角与碰撞拒绝，allow_live=False，无Action/手工候选。脚本交主审后再决定native启动，当前不运行。 / Prepare the existing native Query composition for all three objects, preserving fresh identities and actual feature references, and report native branch/collision diagnostics without actions or fabricated candidates. (local)
+- [eval] [exp] [完成/主会话执行，实际回执见下] 主会话将核对精确host3544580后仅发送一次SIGINT，经既有run_instruction finally→bundle.client.close→线程池wait完成当前phase收尾并关闭仿真；保留所有动作/视频/原始状态，记录受控中断，不把未完成任务置completed、不改DB。若未退出仅观察、不强杀。本步骤用于仿真重布场景前停止已证实绕行回归的开发验证；执行子代理不发送信号。 / The lead will signal only the identified host once and let existing finally/client-close/thread-pool cleanup settle the current phase. Preserve all evidence and unfinished state; observe rather than force-kill if shutdown is delayed. The implementation agent sends no signal. (local)
+
+- [env] [exp] [完成/居中输入] 唯一新目录`out/labutopia-quality-20261201/v18.3.3-r05-r03-stir-centered-201721`从193514仅复制18项实际输入/收尾脚本；无DB/artifacts/acceptance/旧PID。tracked `labutopia-ridgebase-stir-scene.usda` L13,L19–L20将rack/rod旧y减.10，world slot改[-.23875,-.07928]；`stir-station.yaml` L62 rack[-.22,0]、`stir.json` L16新revision centered-v18-3-3，193514加载副本保持原样。六模板路径归一等价，motion/physics/camera/指令/预算未改，普通configuration-changes.diff与source-changes.diff保留。 / Prepare the isolated centered inputs and update only versioned layout/revision values, preserving active copies and every validated non-layout parameter. (local)
+- [eval] [exp] [完成/组合USD] 新`validate_stir_scene.py` L1–L85只读actual composed源：14mesh相对原始布局完整平移[-.45,0,0]，最大世界顶点残差8.8817842e-16m，rod/rack相对变换保持，桌/瓶/杯顶点不动，两moving bounds桌内且无瓶/杯AABB交叠，10显式physics路径存在，slot读回[-.23875,-.07928]。首次直接worker Python缺pxr及动态库路径，沿已安装omni.usd.libs/conda lib补PYTHONPATH/LD_LIBRARY_PATH后exit0，未安装依赖或启动SimulationApp。命令/日志/scene-composition-review保存；源AABB不代表native碰撞资格。 / Read-only composed USD checks pass with the existing installed USD runtime paths, without simulator launch, dependency installation or collision-admission claims. (local)
+- [eval] [exp] [完成/探针准备] 新`native_three_object_qualification.py` L1–L158同engine依次R05/R03/GLASS_ROD各fresh bind，L111–L119按真实Query refs选pour首source rim+dest rim或stir两端+rim，L120–L129正常prepare/affordance，L20–L29/L130–L135保留逐候选原生轴角/距离/拒绝理由，finally关闭既有资源。`native-query-script.diff`相对已审193514脚本，`native-query-command.sh`指向隔离workspace `v18.3.3-native-centered-threeobjects-201721`；该workspace和完整任务尚未启动，脚本交主审。JSON/AST/模板等价/UTF8/围栏/diffcheck通过，不追加测试或运行，不提交推送。 / Prepare and review the three-object native Query script and exact isolated command; no new native process or complete task is launched. (local)
+
+```diff
+# Versioned centered layout only; active193514 copies unchanged.
+- rack/rod world translation = [-.45, +.10, 0]
++ rack/rod world translation = [-.45, 0, 0]
+- storage_slot_center_xy = [-.23875, .02072]
++ storage_slot_center_xy = [-.23875, -.07928]
+- scene_revision = labutopia-tabletop-stir-nearside-v18-3-3
++ scene_revision = labutopia-tabletop-stir-centered-v18-3-3
+- isolated Query for GLASS_ROD only
++ same-engine fresh Query groups: R05 -> R03 -> GLASS_ROD; allow_live=False
+```
+
+- [eval] [exp] [完成/关闭回执与Query已授权] 2026-12-01T20:26:20.009958+08:00主审于20:24:30确认193514 launcher3544579/host3544580/worker3545456均退出，host尾为CancelledError→KeyboardInterrupt。补真实关闭回执：acquire succeeded但R05仍held、returned_to_safe_pose=false，未归位松夹，九阶段未完成；原持久task executing状态不改，launcher无可取数字exitcode则明确缺失。主审已审centered201721三对象脚本并授权按native-query-command.sh仅启动一次隔离Query探针，记录PID/时刻/结果及R05π/R03/rod高点候选，不启动完整任务。 / Record the actual interrupted holding-state closure without rewriting persisted task state, then launch only the reviewed isolated three-object native Query once. Preserve missing numeric exit-code evidence explicitly and keep the complete task unstarted. (local)
+
+- [docs] [docs] [完成/本次回执收尾] 2026-12-01T20:30:53.192585+08:00 三对象Query已闭合：只保存精简资格/失败与进程结束回执，更新当前报告状态及Latest5；保留193514 holding中断和未改DB事实，居中完整任务不启动，生产不改，收尾后暂停。 / Close only the reviewed probe receipts and current documentation, retain the interrupted holding state and unchanged database, and pause without launching the complete task or changing production. (local)
+
+- [eval] [exp] [完成/真实关闭] 193514主会话单次SIGINT请求20:20:50.855868+08，20:24:30确认launcher3544579/host3544580/worker3545456全部退出，host尾CancelledError→KeyboardInterrupt。唯一闭合R05 acquire反馈`d21e918dc10c4aadade06242dacd5e2c` succeeded，returned_to_safe_pose/observation_ready均false；仅视频`83cf29307653499e93df956f99d38ec3`，仍holding、未pour/place/release。无acceptance，DB task_893b8d44d7a44066仍executing，未改DB。`controlled-stop-receipt.json`与host-tail保留，launcher数字exitcode无法取得明确记null。 / Record actual process closure after the single controlled interrupt, with only acquisition completed and the object still held. Preserve the unchanged unfinished task and unavailable numeric exit code rather than inventing settlement. (local)
+- [eval] [exp] [完成/三对象Query] 唯一`v18.3.3-native-centered-threeobjects-201721` launcher3643162于20:26:20.013366+08启动，20:27:49.449435关闭资源，PID已消失。R05 8组合available，candidate0恢复π/18cm，工件`f0731e1ff2e34e1a8b9c047424945d67`；R03 3组合available（14/11为π、15为-2.356，均18cm）。GLASS_ROD两候选均unavailable：低位z.793554 final_grasp手部撞rack group_07/1943，高位z.893554撞group_05/1949，12/18cm均拒绝，工件`b5137558c6ae4b6f87d867cc2a2783cb`和`c99be349bee54f599eb6d3c03193ced2`。 / The centered layout restores the original R05 approach and admits R03 alternatives, but both rod candidates are rejected at the terminal grasp pose by native rack collisions. (local)
+- [eval] [exp] [完成/证据边界] 原始请求/响应在native-qualification.json，精简结果qualification-summary.json，启动关闭launch-receipt.json及native.log保留。物理工件`scene-physics/296b131d00664e3f8aa41270afdf08b3.json`；各组scene revision保持同一`:0`，新capture/calibration分别记录；allow_live=false、0 phase feedback、0 phase video。此为短接近资格，不是完整acquire/stir成功；居中完整任务未启动，失败交主审裁决后暂停，不猜新布局、不改生产或重跑。 / Preserve raw and compact Query evidence, unchanged revision and zero action artifacts. Qualification remains distinct from complete execution; pause with the rod collision unresolved. (local)
+
+### 杆周向接近候选 / Rod circumferential approaches
+
+- [sense] [fix] [完成] 2026-12-01T20:33:14.344362+08:00 居中原生Query证明玻璃棒原0角低/高候选final_grasp碰rack1943/1949，而不同周向接近在旧+y.1布局可通过。按主审裁决只在Adapter oracle_grasp_geometry.py扩展杆周向角(0,-π/8,+π/8,-π/4,+π/4)，angle外层/fraction(.3,.7)内层保留原0/1候选；每角同步旋转approach、pose和radius接触偏移，轴向工作端与端距不变，10候选继续走既有语义/IK/碰撞资格。通用Tool/Runtime/生命周期、瓶子、布局、阈值、端余量及时间参数不改；无新公开配置或资格豁免。 / Expand only Adapter rod contact approaches after the observed rack collision, rotating the physical contact point and pose together while preserving the original first pair and all existing qualification and lifecycle ownership. (local)
+- [eval] [exp] [完成] test_oracle_grasp.py验证实际provider→TCP映射、.3/.7轴向projection、半径/正交右手/近侧pregrasp/端余量及全部有限角，保留visual跨层和public两端/internal单端测试。完整PYTHONPATH下执行 `.venv/bin/python -m pytest examples/forge-adapters/isaacsim_lab/tests/test_visual_perception.py examples/forge-adapters/isaacsim_lab/tests/test_oracle_grasp.py -q` 一次，保存命令/结果；更新centered未运行输入的source diff与证据，准备新隔离三对象Query workspace但不启动，交主审。 / Test the real Provider-to-TCP geometry and unchanged cross-layer semantics, run the two approved files once, and refresh unstarted run provenance plus an isolated probe preparation for review. (local)
+
+- [eval] [fix] [完成/定向测试修正] 首次两文件执行118 passed/3 failed，新测试误把RecordedGraspProvider捕获后`-index`格式套到原始Oracle provider的`/index`引用；失败发生在引用断言，尚未检查后续几何。按实际Provider身份格式修正断言并重跑同两文件，保留首次日志；不改生产引用语义。 / Correct the new fixture assertion to the raw Provider reference format, retain the first test log and rerun the same scope without changing production identities. (local)
+
+- [eval] [exp] [计划/新周向Query授权] 2026-12-01T20:36:32.866023+08:00 主审已审周向diff及121 passed，批准新隔离workspace仅启动一次同三对象Query，保留201721原失败；保存真实HEAD/普通source diff/命令/PID/time，报告杆index/角/距离，完整任务仍未获启动裁决。角度来源按候选实际生成顺序解释，不新加公开axial receipt。 / Launch one reviewed isolated three-object Query after the 121-test result, preserve the previous failed probe and report actual rod selection without changing public receipts or starting the full task. (local)
+
+- [sense] [fix] [完成/精确范围] `oracle_grasp_geometry.py` L39增加有限周向角，L217–L256保持原轴向fraction和0角前两项，仅扩展真实杆表面接近：approach绕shaft转角、provider rotation由同方向建立、position使用同方向radius偏移。低候选原碰1943是横支架层，高候选原碰1949是相邻试管，未把相邻试管误称静态支架层。`test_oracle_grasp.py` L194–L209/L219–L293覆盖10候选、退化水平fallback、各向杆的实际provider→TCP与端距；visual集成未改。 / Enumerate physical rod contact approaches consistently and validate their complete coordinate mapping, preserving the original pair and working-end clearance. Distinguish the lower rack layer from the adjacent tube in the native failure evidence. (local)
+- [eval] [exp] [完成/回归] 同完整PYTHONPATH与既定两文件命令最终121 passed in1.21s；首轮118 passed/3 failed为新fixture引用后缀断言错误，修正到原Provider `/index`后通过，attempt1日志保留。`centered-201721/rod-circumferential-tests-command.json`、测试log和source-changes.diff保留；此前diff另存source-changes-before-circumferential.diff。普通Git diff仅包含本任务源/测试/版本配置，运行输入物理/运动/布局不变。 / The approved two-file regression passes after correcting a test-only reference-format assertion; retain both runs and the prior/current ordinary source diffs without changing runtime parameters. (local)
+- [eval] [exp] [运行中/仅Query] 主审审阅通过后，唯一新`v18.3.3-native-rod-circumferential-203633`于20:36:33.364329+08启动，launcher3658776，复用已审三对象脚本与centered profile。原失败201721保留，allow_live=false，完整任务未启动；source/输入冻结，待实际资格回执。 / Launch only the reviewed isolated three-object Query with the new rod candidates, retaining the earlier failure and keeping the full task unstarted. (local)
+
+```diff
+# Rod Provider only; every candidate still passes the existing qualifier.
+- one radial approach, fractions (.3, .7)
++ for angle in (0, -pi/8, pi/8, -pi/4, pi/4):
++     radial_approach = rotate_about_shaft(original_approach, angle)
++     rotation = provider_rotation(radial_approach, shaft_axis)
++     for fraction in (.3, .7):
++         position = first + segment*fraction + radial_approach*radius
+# angle 0 retains candidates 0/1; no public symmetry or admission bypass.
+```
+
+### 用户约束下的小位移离线诊断 / User-bounded small-translation diagnosis
+
+- [eval] [exp] [计划] 2026-12-01T20:42:45.332407+08:00 用户明确撤回45cm布局并只授权必要时小幅向近移动，不能移到烧杯前。按主审规格仅新out只读扫描原184942未平移truth的rack+rod dx=-.10/-.15/-.20m、dy=0；使用当前已审10个真实rod provider候选、原base/实际USDlimits/provider_from_tcp与seed0的相同10初值，逐candidate报告grasp/pre12/pre18 fullIK成功数及位置/姿态残差，源AABB桌内/瓶杯间隙及相对烧杯x轴顺序。明确较小world x为机器人侧，数值顺序不冒称相机前后；不生成fake refs、不改scene或versioned config、不启动engine/native、不发motion。 / Evaluate only10/15/20cm robotward translations from the original unshifted capture using the reviewed real candidate generator and the existing bounded IK seeds. Report coordinate ordering and source bounds separately from native collision qualification; no scene edit or simulator launch. (local)
+- [docs] [docs] [计划/状态补齐] 已结束203633 Query的三组available只是45cm居中布局的短接近证据，用户限制后该布局路线已停止，不启动完整任务；保留原结果与全部out。本次只补该关闭事实及新离线结果，生产冻结。 / Preserve the closed prior Query as evidence of the now-stopped45cm layout, keep every artifact, and perform only the newly bounded offline diagnosis. (local)
+
 ## v18.3.2 (2026-12-01 16:36) - codex
 
 ### 最终验收状态 / Final acceptance state
@@ -461,271 +1023,3 @@ git diff --check -- examples/forge-adapters/isaacsim_lab docs/forge/LABUTOPIA_SC
 
 - [sense] [feat] [计划补充] 主审批准4邻域深度连通算法，depth_jump_m=.01、minimum_dominant_fraction=.9；仅移除全部位于原mask单像素边缘、有直连主分量断边且所有断边更远的背景分量，其他侧面/近侧/无邻接分量保留。并列或无主分量保持原mask并记录ambiguous_retained；不依赖world Z/类别/actor，不增加公共derived kind。 / Approved depth-component policy removes only evidenced farther boundary components and retains other surfaces or ambiguous masks. (local)
 - [data] [fix] [计划补充] 已有派生refs仅按entity生成且store可覆盖；同capture重跑新分离会改写旧准备引用的点云，Git不管理运行工件。仅启用分离时使用一次infer普通uuid派生后缀，raw/effective/residual各自独立，回滚只删本轮；disabled路径不变。 / Use ordinary unique run IDs only for opt-in derived artifacts to prevent overwriting evidence still referenced by older preparation; preserve legacy IDs when disabled. (local)
-
-## v18.2.2 (2026-11-29 19:43) - codex
-
-### 计划 / Plan
-
-- [eval] [exp] [完成] 从已成功的143036运行profile实际加载USD，审计全部lab:asset_type的可见性、刚体owner、有效碰撞、近似及过滤引用；新独立out/labutopia-quality-20261129目录保存源配置/HEAD/环境与结果，不改历史out或外部LabUtopia资产，不全场打开碰撞。 / Load the successful 143036 scene and audit visibility, rigid owners, active collision geometry, approximations and filter targets in a new output directory; preserve original assets and avoid blanket collision enabling. (local)
-- [sense] [fix] [完成] 修复BottleLabel与动态Model/mesh为兄弟导致脱离的已知缺陷：scene_physics.py在session层将标签绑定到实际刚体，保持初始世界姿态、UV、材质和单一可见实例，不新增刚体或碰撞。真实USD无运动测试覆盖平移、旋转与重复初始化。 / Attach detached bottle labels to their actual rigid body in the session layer, preserving world pose, UVs, material and one visible instance; verify translation, rotation and idempotence without motion. (local)
-- [policy] [fix] [完成] 标签与审计完成后在Adapter完善pour/place阶段连续时间化，完整验证retimed轨迹，保留接触/hold/release边界；研究直立运输后绕合格tip倾倒与回正、可行direct优先且staged回退。纠偏必须从实测状态有界衔接，存在歧义先交主审；不放宽碰撞/接触/运动阈值。 / After the scene work, retime pour/place with complete trajectory validation and contact boundaries; evaluate upright transport, tip-pivot pouring and feasible direct routes, with bounded measured-state correction and unchanged safety checks. (local)
-- [model] [docs] [完成] 通用Agent/Coordinator接口、Tool语义和生命周期不变；USD/PhysX/时间参数化由Isaac Adapter拥有，可替换Provider无需改调用者。fresh capture是新执行证据边界，Runtime/Coordinator继续拥有取消、结算与恢复；标签transform与时间断点回归是最小泄漏测试。 / Keep domain contracts and lifecycle ownership unchanged; USD, physics and timing remain Adapter mechanisms, with fresh captures and transform/timing regressions defining the evidence boundary. (local)
-- [eval] [exp] [计划] 量化joint travel、速度/加速度、额外停顿及TCP长度，与143036原轨迹比较；先无运动测试及实际USD审计，再交主审决定物理probe/实跑。记录code/config/input、seed/checkpoint不适用及环境漂移，不宣称静态证据为运动成功。 / Compare measured path/timing metrics against the recorded run, record reproducibility inputs and environment drift, and distinguish static checks from physical execution. (local)
-- [chore] [docs] [计划] 源HEAD=e381ecace19ed724bd41625cc45e684e2b7431a4；保留并行v18.3.0条目。完成后补精确行号/关键diff/验证并同步Latest5；不提交、不推送、不启动长任务。 / Preserve the concurrent v18.3.0 entry, document exact changes and validation, and leave publication and long-running execution to the parent. (local)
-
-- [policy] [fix] [计划细化/主审通过] pour/process与exit在阶段入口用fresh实测attachment重新qualify+retime；阶段末沿有界纠偏测量，不将IK修正塞进continuous单帧。place lower重规划同样时间化。自然倾倒保留transport/process/exit反馈语义，直立到目标后绕tip倾倒/回正；derived rim在相关段统一使用真实执行点。 / Approved refinement: qualify and retime measured stage-entry corrections, preserve bounded endpoint correction and feedback stages, and use a consistent qualified lip during upright arrival, tipping and return. (local)
-- [eval] [exp] [计划细化/主审通过] 原143036配置native静置2s、零机器人action；保存前后双视角和全部dynamic readback/cooked geometry，区分离线wrapper默认0.01m与真实World单位，不预断穿模根因。 / Observe two seconds of passive native physics with original parameters and measured stage units, dual views and cooked geometry before diagnosing penetration. (local)
-
-- [policy] [fix] [方案裁决] 主审发现低位直立瓶身会进入烧杯，改为侧上方直立→容器正上方直立→同高位绕tip倾斜→倾斜下降保持→倾斜抬升→同高位回正→撤离；禁止同时对角移动+旋转及低位直立插入，完整碰撞检查保留。 / Review found that upright low-lip placement inserts the bottle into the receiver. Separate high upright translation, high tip-pivot tilt, tilted descent/hold, tilted ascent, high upright return and retreat, retaining full collision checks. (local)
-- [sense] [fix] [计划/主审通过] 真实rack包含未覆盖的中板1943与四根立柱1939/1942/1940/1941；完成native ray复现后仅这些可见固定支架在session补static triangle collision，并做修复后ray/静置对照。不修改tube缩放或凸包参数，等待证据。 / After native ray reproduction, add session-only static triangle collision to the five uncovered rack supports and compare rays/passive physics; leave tube scale/cooking parameters unchanged pending evidence. (local)
-
-- [eval] [exp] [计划/主审通过] 在独立场景用原支架网格、1m单位/1⁄960s步长、零重力、1g小球以20mm/s撞击五个支架；同路径对照无collider与static triangle，记录真实contact separation负值/阻挡及全部配置，无机器人动作。同时补修复后原场景2s静置，不把缺失支架等同于所有试管不稳的原因。 / Compare collider-free and repaired supports using identical low-speed sphere impacts in an isolated scene, report measured contact penetration, and separately compare passive scene drift. (local)
-
-- [eval] [exp] [计划/主审通过] 支架补齐后试管仍顶飞，独立native A/B只改变试管convex cooking：hullVertex128/maxHulls128/error1%/shrinkWraptrue/voxel2e6/minThickness.0001，与现默认64/32/10%/false/500000/.001比较。记录cooked外扩、contact负separation、平移/旋转/z漂移及相对原source绝对误差；不先修改production或继承scale。 / Test isolated tube cooking precision changes against defaults, measuring actual shape/contact and source-relative pose errors before accepting production parameters. (local)
-
-- [eval] [exp] [计划/主审通过] precision试管2s位移明显减少但末速度仍高，延长相同参数被动静置至10s，每60Hz保存最后2s的位姿/线角速度与接触数据数，未取得contact point时不将默认0解读为零穿透；保持物理参数与原始资产不变。 / Extend the precision probe to ten seconds and measure the final two-second pose/velocity envelope; distinguish missing contact-point samples from measured zero penetration. (local)
-
-- [eval] [exp] [计划/准备] 新完整示例仅从143036复制11启动资源到 out/labutopia-quality-20261129/v18.2.2-r05-r03-scene-motion-202423，移除实验calibration故障注入；保持60/60N、.02/.2m/s、retain4mm、replan4、原指令及真实双窗无字。配置只增加5支架碰撞和direct→staged，试管参数待静置结果裁决；当前dirty源码留主审，未启动。 / Prepare a fresh same-task example with original physical parameters and dual views, remove the previous experimental fault, and await scene/trajectory review before launch. (local)
-
-- [sense] [fix] [计划/实证缺陷] 主审发现RigidPrim默认读取会reset xform并sleepThreshold=0，旧tube探针结论受observer effect影响，保留但作废其参数验收。改无重写/无contact-prepare只读view，核对view构造前后layers不变；生产phase_motion.body的SingleRigidPrim也显式reset_xform_properties=False，保留原contact/sleep语义，用constructor及真实USD验证。 / Correct an observed measurement side effect: non-mutating probe views and an explicit no-reset production body wrapper preserve transforms; repeat tube A/B and retain old results as affected diagnostics. (local)
-
-- [sense] [fix] [计划/主审通过] 非重写10s A/B确认precision降低cooked外扩及source→final最大xy7.733→1.063mm/角度34.889→7.501°，两组末2s均静止；单根1950角度未改善，窗口内未记录负separation不涵盖reset前期。新增Adapter可选convex_decompositions设置六项已测参数，仅按test_tube应用、不改mass/friction/scale，同步新run；保存本Isaac源码普通diff，包回归和body原生验证后交启动审查。 / Adopt the measured optional tube cooking settings, with explicit limits on the evidence and unchanged mass/friction/scale; validate the package and preserve a plain source diff before launch. (local)
-
-- [eval] [fix] [计划] 包级回归713通过/3跳过，仅旧elevated profile全等断言因批准的direct优先配置失败；更新该测试明确策略差异，仍逐值比较其他全部阈值。 / Update the old profile-equality test for the intentional direct-first strategy while continuing to compare every remaining threshold. (local)
-
-- [sense] [fix] [计划/主审通过] 同一实证副作用也存在read_runtime_physics默认RigidPrim；显式reset_xform_properties=False和prepare_contact_sensors=False，现apply已拥有contact API，质量/惯量读取不再重写transform/sleep。新增constructor断言、复用既有替代view回归，不再增加探针。 / Preserve stage transforms and sleep behavior in the existing runtime mass readback by using a non-mutating view constructor; verify the constructor and existing replacement-view path. (local)
-
-- [eval] [exp] [计划/启动授权 2026-11-29T20:42:52.199700+08:00] 主审通过最终production diff、714passed/3skipped及最后readback定向18passed/3skipped，批准启动202423唯一新AgentLoop完整R05→R03。保存最终Isaac源码diff，物理/动作参数按审阅版本，双窗无字；本轮未结算前保持运行中，不重复任务或提交。 / Parent approved the final source and validation; launch the single fresh full task with the reviewed parameters and unannotated dual views, preserving its actual outcome. (local)
-
-### 实现、原生测量与启动回执 / Implementation, native evidence and launch
-
-- [eval] [exp] [完成] 全场实际USD审计确认瓶/杯/棒/管均有有效collider；缺失的是rack中板及四立柱共5处。native ray每处0/64→64/64；独立1mm/1g小球20mm/s对照5/5穿过→5/5阻挡，最大负contact separation0.000210mm。真实World单位1m/Z，physics dt1/960与control dt1/60；离线wrapper默认.01不是运行缩放根因。 / All movable objects have colliders; five rack supports lacked coverage. Native rays and paired sphere impacts confirm their repair, with measured units and contact separation. (local)
-- [sense] [fix] [完成] 8个标签完整composed spec复制到实际刚体下，session隐藏旧标签；初始世界点、UV/material保持，旋转/非均匀父scale/resetXformStack与重复初始化回归通过，无新刚体或碰撞、源资产不改。 / Eight visual labels inherit the real rigid transform with appearance preserved and no duplicate visible label or source-asset edits. (local)
-- [eval] [exp] [完成] 排除RigidPrim默认构造副作用后，A/B两组view前后root/session均不变；六根最后2s位置范围/线角速度均0。precision使source→final最大xy7.733→1.063mm、旋转34.889→7.501°，1950单根4.133→7.255°未改善。precision实际contact points有记录，10s窗口未记录负separation；不覆盖World.reset前期、不宣称全部穿模已消除。 / Non-mutating probes show reduced overall initialization displacement, with explicit per-tube residuals and observation-window limits. (local)
-- [sense] [fix] [完成] production body读取实测世界顶点误差0、ops/time不变；read_runtime_physics也用不重写/不prepare contact的view。tube六项已测cooking值通过可选Adapter配置接入，保持原mass/friction/scale。 / Body and runtime readback preserve transforms, and optional cooking settings reproduce the measured configuration without changing mass, friction or scale. (local)
-- [policy] [fix] [完成] pour/place使用阶段连续时间化并逐retimed样本检查limits/workspace/swept collision；hold/release/接触边界保留。pour高位直立运输、原位tip旋转、倾斜下降/抬升后高位回正；process/exit从fresh measured joints/attachment重新qualify+retime，有界末端纠偏。 / Continuous phase timing and measured correction retain complete collision qualification and real hold/release boundaries. (local)
-- [eval] [exp] [完成/启动 2026-11-29 20:42:52 +08:00] 新run202423由主审批准启动，launcher1758104/host1758105/worker1758391，无observer；task_5e332efca05640c8，revision_f2666d5b56724c28。20:45:18 R05工艺准备已推进，20:45:34进入抓取候选准备。源HEAD e381ecace19ed724bd41625cc45e684e2b7431a4加已审未提交补丁，reviewed-source.diff包含最终read_runtime修正。当前全任务运行中，尚无终态成功结论。 / The approved fresh full task is running with the exact reviewed source diff; its preparation progress does not establish final success. (local)
-- [eval] [exp] [计划/收尾] 在本run新增只读extract/metrics/concat脚本，终态保存原task/events/receipts、每段joint travel/最大速度加速度/TCP长度/near-stop，对照143036；按真实执行receipt顺序拼接全部实际动作（含恢复/失败动作），2560×960、60fps、H264/yuv420p、无字无卡，核对帧数/PTS/全解码与首末画面。运行中不改已加载生产代码，不另起任务。 / Prepare read-only evidence and video assembly for all actual motion, preserving chronological receipts and original unannotated dual views. (local)
-
-- [eval] [exp] [运行中] 新run原生`scene-physics/7477d92f59644866b48893b7f6ba4530.json`确认8标签/5static meshes/6tube precision参数，source_assets_modified=false。R05 readiness cc06fd1954954d949d7dc53add95508d首个direct候选通过，86几何steps→970连续executionsteps@60Hz，已进入实际执行；未结算。 / Native loading confirms all reviewed scene settings, and the first direct grasp route has begun execution without establishing task success. (local)
-- [eval] [docs] [完成/收尾准备] 本run已保存extract_terminal_evidence.py、compile_live_video.py和measure_phase_motion.py，语法检查通过；旧143036六feedback各流式读取一次，source143036-motion-metrics.json的duration/travel/TCP/near-stop逐值匹配原测量，补实际最大速度/加速度。终态脚本尚未对新任务运行；不反复读取大feedback。 / Closeout scripts are prepared and the old-run motion metrics are independently reproduced with bounded streaming reads. (local)
-
-### 文件变更详情 / Exact file changes
-
-- [sense] [fix] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/scene_physics.py` L36-L48、L60-L129、L165-L178、L214-L225、L242-L243：可选cooking验证/应用、标签刚体继承、5静态支架、非重写runtime读数。 / Optional cooking, visual attachment, explicit static support collision and non-mutating runtime views. (local)
-- [policy] [fix] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py` L159-L170、L777-L782、L1059、L1809-L1812、L1880-L1912、L1923-L1975、L1998-L2110、L2504-L2548、L3048-L3051、L3095-L3100、L3132：tip插值、高位分段几何、body读取、共用时间化与实测纠偏执行接线。 / Tip interpolation, separated high geometry, body readback, shared timing and measured execution correction. (local)
-- [env] [tune] `examples/forge-adapters/isaacsim_lab/configs/labutopia-ridgebase-physics.json` L9-L26：6项tube cooking与5条可见static mesh；`configs/labutopia-ridgebase-elevated-motion.json` L16：direct加入staged之前。生产其他参数不改，新run保留143036的4mm与60/60N。 / Explicit support/cooking settings and direct-first preference preserve other defaults; the run retains the proven experimental physical parameters. (local)
-- [eval] [fix] `examples/forge-adapters/isaacsim_lab/tests/test_scene_physics.py` L106-L274；`tests/test_phase_motion.py` L273-L284、L292-L435、L4303-L4352、L4419-L4586；`tests/test_ridgebase_elevated.py` L79-L80：真实USD外观/变换、配置事务、替代view、阶段时间化/完整退出与fresh纠偏/取消/失抓回归。 / USD, configuration, replacement-view, timing and real execution-fixture failure regressions. (local)
-- [docs] [docs] `docs/forge/LABUTOPIA_SCENE_MOTION_QUALITY_20261129.md` L1-L101：新增来源、测量限制、两组tube表、架构、轨迹与运行中记录；精确最终范围在终态收尾更新。 / New evidence report with provenance, residuals, architecture and running status; final bounds follow terminal closeout. (local)
-
-### 关键 Diff / Key diff
-
-```diff
-- BottleLabel remains a sibling of the moving Model/mesh
-+ Sdf.CopySpec(composed, label.GetPath(), session, body_path.AppendChild("BottleLabel"))
-+ local = label_world * body_world.GetInverse(); xform.ClearXformOpOrder()
-+ attached.AddTransformOp(...).Set(local); source.MakeInvisible()
-- SingleRigidPrim(path)
-+ SingleRigidPrim(path, reset_xform_properties=False)
-- RigidPrim(prim_paths_expr=path)
-+ RigidPrim(prim_paths_expr=path, reset_xform_properties=False, prepare_contact_sensors=False)
-- missing rack support collision; tube default cooking64/32/10%/.001/500000/false
-+ five explicit static triangle supports; tube128/128/1%/.0001/2000000/true
-- pour/place: each IK waypoint independently rest-to-rest
-+ _time_phase_route(route); full retimed-sample limits/workspace/swept collision checks
-+ hold/contact/release boundaries; released_pose retained during retreat checks
-- tilted diagonal ingress / exit
-+ upright high translation → same-tip high tilt → tilted descent/hold/ascent → high upright return
-+ measured process/exit: fresh q + attachment → qualify → retime → bounded endpoint correction
-- acquire_route_strategies: ["staged"]
-+ acquire_route_strategies: ["direct", "staged"]
-```
-
-### 验证 / Validation
-
-- [eval] [exp] Isaac包完整回归714 passed,3 skipped in38.33s；最后read_runtime小修后定向18 passed,3 skipped。3跳过均离线无PhysxSchema；原生body/rack/tube证据另存。scene_physics、对应测试及ridgebase测试Ruff通过；phase_motion已有I001和test_phase_motion既有I001/两E731与HEAD一致，无新增违规。git diff --check通过。 / Package and final focused tests pass; native evidence is separate, and existing lint findings are preserved without expansion. (local)
-- [eval] [docs] 证据根`out/labutopia-quality-20261129/v18.2.2-scene-audit-194500`：scene-audit.json、rack-native-rays.json、rack-fixed-native-rays.json、rack-impact-1mm.json、tube-clean-default/precision-probe.json、tube-clean-comparison.json、body-readback-native.json、isaac-package-tests-final.log、physics-readback-final-tests.log、validation-summary.json。 / These files retain the actual scene, native measurement and test evidence. (local)
-
-```bash
-PYTHONPATH=.:examples/forge-adapters/robotwin20/src:examples/forge-adapters/scene-understanding-http/src:examples/forge-adapters/isaacsim_lab/src:examples/forge-skills/pick-place-workflow/src .venv/bin/python -m pytest -q examples/forge-adapters/isaacsim_lab/tests --tb=short
-PYTHONPATH=examples/forge-adapters/isaacsim_lab/src .venv/bin/python -m pytest -q examples/forge-adapters/isaacsim_lab/tests/test_scene_physics.py --tb=short
-# Already launched once; do not invoke again while it is running.
-.venv/bin/python out/labutopia-quality-20261129/v18.2.2-r05-r03-scene-motion-202423/launch.py
-```
-
-### Git / Publication
-
-- [chore] [docs] 本轮尚未提交/推送；主审负责终态审阅与提交。启动代码为e381ecac加run内reviewed-source.diff，并行RoboTwin与v18.3.0保留。 / This run uses the recorded reviewed patch; parent owns final acceptance/publication and concurrent work is preserved. (local)
-
-- [policy] [fix] [计划/2026-11-29失效后主审批准] 202423实跑R05 acquire成功但pour因TargetBeaker payload_collision失败、holding且safe pose未确认；原任务已结算failed，不复活。实测transport后tool axis漂移15.175°/tip8.758mm，process入口虽fresh重qualify，执行657采样中再漂移axis3.333°/tip1.664mm；joint tracking最大仅.000515rad，段末纠偏错过持续滑移。保留本run源码diff与原证据。 / The real failure exposes intra-segment attachment drift despite accurate arm tracking; retain the failed task and its exact source snapshot. (local)
-- [policy] [fix] [完成] phase_motion.py统一transport/process/exit短前瞻fresh tool追踪：最多30名义采样前瞻、最多执行6实际采样后刷新，C2接续起点使用真正已发命令历史v/a，fresh measured q的跟随误差在窗口内吸收；每个发出样本保留limits/workspace及measured→command完整扫掠碰撞，原阈值不变。名义progress仅按执行参数推进，不按墙钟，速度受限时目标不飞走，不在每窗重置rest。 / Use bounded receding tool-space tracking with command-history derivatives and complete measured-to-command checks, preserving progress and all limits. (local)
-- [eval] [fix] [完成] 终点按原2mm/.02rad测量到位后才计连续hold，保持中持续fresh补偿；现有max_execution_steps、contact/cancel/unknown结算保留。新增真实execute持续attachment漂移且contact true、小跟随滞后、有限步完成/hold不提前、v/a边界与碰撞退出回归。集中回归后交主审，新实跑另建目录，不覆盖202423。 / Verify continuous drift and tracking lag through the actual execution loop, finite completion, accurate hold timing and unchanged failure boundaries before a separate new run. (local)
-- [policy] [fix] [计划/主审批准] 首个持续漂移执行fixture虽完成，但每窗口远端rest使1110/1128实际采样对466名义采样减速2.38/2.42倍。改为非几何终点保留已qualify路径末端切线v/a，初始时长采用名义进度跨度×dt；实际段终点仍有界停稳，发出命令历史与全部扫掠检查不变。 / The first drift fixture exposed 2.38–2.42× slowdown caused by a rest endpoint in every short window. Preserve qualified terminal tangents except at true geometry endpoints and start timing from nominal progress duration, retaining bounded stopping and all checks. (local)
-- [eval] [exp] [计划/2026-11-29 21:27] 从202423仅复制11启动配置及3收尾脚本至`out/labutopia-quality-20261129/v18.2.2-r05-r03-fresh-tracking-212732`，只替换绝对运行路径；保留原60/60N、.02/.2速度、4mm、双窗无字、replan4，唯一新增行为是本轮fresh短窗口连续追踪。保存当前Isaac普通源码diff与原失败版增量diff，不复制DB/state/工件；本条仅准备，不启动。 / Prepare a separate task directory with identical physics, request, camera and budget settings, preserving the failed run and recording the exact reviewed source; no task is launched by preparation. (local)
-- [eval] [exp] [计划/2026-11-29T21:28:09.029371+08:00] 主审已通过窗口实现；719 passed/3 skipped，集中8 passed。准备用`out/labutopia-quality-20261129/v18.2.2-r05-r03-fresh-tracking-212732/launch.py`启动唯一fresh R05→R03完整AgentLoop，实际源为e381ecac加run内reviewed-source.diff；11配置路径归一完全相同，无旧DB/工件；启动由主会话执行。本执行代理停改生产，仅整理既有证据。 / Parent accepted the implementation and will launch this single fresh full task from the recorded source and unchanged configuration; the executor stops production edits. (local)
-
-### 窗口修复验收与独立复测 / Tracking repair and independent rerun
-
-- [eval] [exp] [完成] 202423 task_5e332efca05640c8于2026-11-29T20:59:19.609404+08:00结算failed：R05 acquire成功21.183s/7.64492rad/.741297m/4near-stop，pour payload_collision against TargetBeaker、hold0、holding且safe pose未确认，R03未执行。原terminal-summary/task/events/receipts及source diff保留；并未复活旧task。 / Preserve the failed first task and its successful acquisition without treating it as full-task success or reopening it. (local)
-- [policy] [fix] [完成] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py` L258-L285、L2534-L2625、L3260-L3266：从真实已发命令历史导出v/a，C2短窗完整limits/workspace/sweep资格化；非终点保留切线，实测终点+可常值接续速度后进入下一几何段，hold仅实际对齐时计；名义progress max保持单调，cancel/contact/step预算沿既有owner。 / Fresh short-window continuation preserves issued derivatives, monotonic nominal progress, measured holds and all safety/lifecycle checks. (local)
-- [eval] [fix] [完成] `examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py` L4505-L4676：持续漂移与.85servo response均740commands/7.40s对466nominal，1.588倍；maxv .239121/maxa .798471低于.4/.8，最大lag.000421881rad，near-stop7/7。6几何段有限完成、progress单调、连续hold与末尾两帧常值v/a验证通过；retimed内部workspace/collision及cancel/失抓拒绝不回归。 / Actual execution fixtures verify finite completion, bounded derivative continuation, holds and unchanged rejection semantics under continuous attachment drift and servo lag. (local)
-- [eval] [exp] [完成] 最终Isaac包719 passed,3 skipped in42.13s；集中窗口执行8 passed。Ruff仅原有4项I001/E731，无新增；git diff --check通过。结果保存212732内pour-window-focused-tests.log、pour-window-package-tests.log。 / The final package and focused regressions pass, with only pre-existing lint findings. (local)
-- [eval] [exp] [完成/启动 2026-11-29T21:28:36.997909+08:00] 主会话已启动`out/labutopia-quality-20261129/v18.2.2-r05-r03-fresh-tracking-212732`，launcher1807261；11必要配置归一后与202423完全相同，3收尾脚本沿用，无旧DB/artifacts，60/60N/.02/.2/retain4mm/replan4及双窗无字不变。source HEAD e381ecac加reviewed-source.diff，tracking-update.diff精确记录对失败版增量；本执行代理停改生产，不另起任务，新终态待主会话跟进。 / Parent launched one independent full task with the reviewed source and unchanged settings; no success is claimed before settlement. (local)
-
-```diff
-- fresh relation once at stage entry; follow the entire retimed stage before correction
-+ fresh relation after at most0.1s of issued commands; qualify a bounded0.5s nominal horizon
-+ C2 continuation starts from the last three issued commands, not a reset measured pose
-+ preserve the qualified terminal tangent except at a real geometry endpoint
-+ measured feature alignment and bounded stopping determine completion; progress never regresses
-+ count hold only while measured tip/axis remain within the existing tolerances
-+ check every actual measured-to-command swept segment with the current attachment
-```
-
-- [docs] [docs] 当前报告更新首轮真实失败、误差分解、窗口实现/fixture定量与新轮启动；精确报告行号见本次交接。运行期间只维护证据，不提交或推送；并行v18.3.0完整保留。 / The report separates failed native execution, fixture evidence and the active rerun while preserving concurrent work and parent-owned publication. (local)
-- [eval] [exp] [运行中/2026-11-29 21:30:08] 新task_4c5fea3fd9404373已进入pour_r05.grasp_task_affordances，主会话负责持续监测；当前报告L1-L121区分native物理/撞击、offline execute fixtures及尚待结算完整任务。 / The fresh task has entered grasp preparation; native physics, execution fixtures and pending full-task settlement remain separate evidence classes. (local)
-
-- [policy] [fix] [计划/2026-11-29T21:41:08.824511+08:00/主审批准] 212732 R05 acquire成功，但新pour首命令前因新GripContactWindow.start=now排除了略早raw sensor帧，valid虽然capture且manifold fresh，interval load仍为空，误报physical_grasp_lost；无实际失抓证据。仅retimed pour初始入口将新窗口start设now-2dt，capture(require_raw_frame=True)保存真实timestamp/load，沿用双侧选定body正load与freshness；未来帧因>now不入frames拒绝。首actualstep前begin恢复原interval，不插空步、不改预载/运动阈值/持续contact检查。 / The fresh pour entry incorrectly excluded a substep-old raw contact frame. Bootstrap that one entry from actual raw evidence within the existing two-control-period freshness bound, then resume ordinary interval sampling without stepping or weakening load checks. (local)
-- [eval] [fix] [计划] 实际execute覆盖空窗口入口的substep-old双侧raw load成功，stale/missing/future/unilateral/wrong-body/zero-load全在第一命令前拒绝；保存入口原timestamp/load并验证worldtime不变，再跑一次Isaac包回归。保留212732终态和源码，新建第三独立fresh目录交主会话启动，不复活旧任务。 / Verify the genuine empty-window boundary and all no-command rejection cases, retain the failed run, and prepare a separate rerun after package validation. (local)
-- [eval] [exp] [计划/2026-11-29 21:44] 从212732仅复制11启动配置及3收尾脚本至`out/labutopia-quality-20261129/v18.2.2-r05-r03-entry-contact-214406`，只替换绝对运行路径；保留原60/60N、.02/.2速度、4mm、双窗无字、replan4，唯一新增行为是retimed pour入口真实raw接触回看初始化。保存当前Isaac普通源码diff与原失败版增量diff，不复制DB/state/工件；本条仅准备，不启动。 / Prepare a separate task directory with identical physics, request, camera and budget settings, preserving the failed run and recording the exact reviewed source; no task is launched by preparation. (local)
-- [eval] [exp] [计划/启动授权 2026-11-29T21:44:50.877605+08:00] 主审已通过11行入口bootstrap与7个边界用例；完整包726 passed/3 skipped、集中15 passed。授权主会话启动`out/labutopia-quality-20261129/v18.2.2-r05-r03-entry-contact-214406/launch.py`唯一fresh完整任务，11参数配置归一与212732一致，原任务waiting_for_user不复活；记录HEAD e381ecac与reviewed-source.diff、entry-contact-update.diff。 / Parent accepted the entry repair and will launch this one independent full task from unchanged configuration and recorded source; preserve the previous waiting-for-user task. (local)
-
-### 原生入口边界修复 / Native entry-boundary repair
-
-- [eval] [exp] [完成/诊断] 212732 task_4c5fea3fd9404373实际结束状态waiting_for_user：acquire成功，pour首命令前physical_grasp_lost/uncertain，raw传感器帧被新window.start排除，不能称真实失抓。Runtime两次只读fresh reconcile后请求确认；本任务不复活，不改通用恢复/结算。 / The second run exposes a raw-contact entry boundary error and ends waiting for user after read-only reconciliation, without issuing a pour command. (local)
-- [policy] [fix] [完成] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py` L3017-L3026：仅retimed pour入口start=now-2dt并严格raw capture，保存真实timestamp/load；第一actualstep前begin恢复原控制窗口。双侧选定body正load、旧/未来/缺失拒绝、持续contact/collision/cancel不变，不插空步/不改预载。 / Bootstrap the first pour interval from actual fresh raw load and retain original subsequent sampling and safety semantics. (local)
-- [eval] [fix] [完成] `examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py` L4493-L4495、L4508-L4569：fixture明确raw字段；空新窗口接受substep-old双侧load且取证不推进time，首step重置原interval；stale/future/missing/unilateral/wrong-body/zero-load六类零命令拒绝。missing保持原unknown最终读数语义和original_failure_code，不扩大Runtime修改。 / Genuine empty-window and invalid-evidence execution tests cover the native timing boundary without changing settlement. (local)
-- [eval] [exp] [完成] 集中15 passed in5.99s；完整Isaac包726 passed,3 skipped in42.13s，diff --check通过。新目录214406的11启动配置归一与212732一致、3收尾脚本语法通过、无旧DB/artifacts；完整及增量普通源码diff和测试日志均保存。原60/60N/.02/.2/4mm/replan4/global+wrist无字保持。 / Tests and source/configuration evidence are recorded for the separate third run with unchanged physical and task settings. (local)
-
-```diff
-+ if operation == "pour" and "execution_steps" in route:
-+     contact_window.start = float(self.world.current_time) - 2 * self.dt
-+     contact_window.capture(require_raw_frame=True)
-+     tracking_refs.append(self._artifact("readiness", {
-+         "kind": "measured_pour_entry_contact", **contact_window.evidence(), ...}))
-# Existing first actual command still calls begin() before world.step().
-# No synthetic contact samples, empty physics steps, or weakened contact checks.
-```
-
-- [eval] [exp] [完成/启动 2026-11-29T21:45:42.696763+08:00] 主会话启动214406，launcher1827256，launch-receipt已保存；当前真实全任务运行中，不能将726项fixture/provider回归当终态成功。报告L1-L132与Latest5同步，本执行代理停止写入，终态由主会话跟进后安排汇总；未提交/推送。 / Parent launched the third independent task; validation and pending live outcome remain distinct, and the executor pauses writes for the parent-owned final closeout. (local)
-
-- [eval] [exp] [计划/2026-11-29T22:10:12.914035+08:00] 214406首入口raw已实证通过，随后transport端点长徘徊但自行进入process，最终fresh qualify因TargetBeaker payload_collision拒绝。仅用已落盘readiness/feedback与安装lula纯FK离线分解TCP/tool/attachment误差，不启动Isaac、不修改生产或阈值；保存诊断供主审定修复。 / Diagnose the recorded native endpoint dwell and subsequent process collision with standalone Lula FK and existing artifacts only; preserve source and safety parameters pending review. (local)
-
-- [eval] [exp] [计划/2026-11-29T22:17:10+08:00] 继续仅离线比较默认2-point与显式3-point/1e-4数值雅可比，在214406代表性窗口及失败姿态用相同Lula FK、关节界限与seed核对完整姿态残差/分支；分离旧重建目标与错误原文expected TCP的1.8735mm差异，不将近似重建冒称精确失败回放。 / Compare finite-difference precision using saved native seeds and standalone Lula FK; quantify full-pose residuals and branch displacement while keeping the reconstructed target distinct from the exact logged failure target. (local)
-
-- [policy] [fix] [计划/2026-11-29T22:19:47+08:00] 主审批准最小修复：`phase_motion.qualify` 对pour且带path_tool_frame的原始准备/实时窗口统一使用现有局部完整姿态精修，避免Lula在容差内直接返回warm_start吞掉纠偏；新增warm-start早停、真实sweep及碰撞拒绝回归，保持完整姿态、阈值、tool fallback和Runtime不变。数值差分A/B未证明统一改步长必要，故不改全局优化参数。完成真实Lula离线复放、集中与包回归后交主审，准备fresh目录但不自行启动。 / Apply existing full-pose local refinement consistently to pour qualification with a tool path, covering early warm-start acceptance and swept collision rejection without changing tolerances, fallback semantics or lifecycle ownership. Finite-difference A/B does not justify a global numerical change. Replay saved Lula states and run focused/package regressions before review; no live restart is authorized here. (local)
-
-- [eval] [exp] [计划/2026-11-29T22:25:11+08:00] 准备独立原生无动作payload box查询 `out/labutopia-quality-20261129/v18.2.2-pour-collision-probe-222511`：复用214406唯一pour assignment的observed points及原margin，仅对重建名义body、旧rejected body、精修body在同配置新鲜场景调用现有overlap_box，记录全部hit与固定0/0.5/1/2/4mm上移诊断；初始化后不step/set/action，实际joints/time不变。历史expected TCP未保存完整旋转，重建目标近似与fresh BEAKER位姿差必须显式记录，不称精确历史回放或执行许可。脚本交主审启动。 / Prepare a bounded native no-motion overlap query using the original observed payload boxes, three recorded/reconstructed poses and unchanged collision margin; document fresh-scene drift and incomplete historical target rotation. The parent owns launch. (local)
-
-- [eval] [fix] [计划/2026-11-29T22:27:48+08:00] 包回归暴露旧exit故障fixture将local IK所有阶段替换为失败，新增pour精修使正常transport也被错误故障注入；仅将该fixture故障限定到exit，其余保留真实求解。首次包回归约6分钟推进到圆环60候选测试，定位后中止避免盲等，生产数值参数不变。 / Scope the existing injected local-IK failure to its intended exit stage; the broader stub now incorrectly blocks valid transport refinement. Stop the slow package run after identifying the Cartesian candidate-search bottleneck; no numerical tolerances change. (local)
-
-- [policy] [fix] [计划/2026-11-29T22:28:26+08:00] 主审批准pour专属精修保留有效nearby主解作局部seed：仅primary成功、有限、关节界内且相对当前q未超最大delta时采用primary_goal，否则仍当前q；最终delta/sweep继续相对当前q，stir及其他operation不变。已求得的有效解反复从旧seed重算造成60候选fixture显著变慢，早停warm_start仍会进入真实精修；新增nearby/越限/大跳/失败seed回归。 / Refine an already valid nearby primary pour solution rather than discarding it; invalid or discontinuous primary results retain the measured seed. Keep final continuity, collision checks and other operations unchanged, with targeted seed-selection regressions. (local)
-
-- [eval] [exp] [计划/2026-11-29T22:30:17+08:00] 准备第四独立目录 `out/labutopia-quality-20261129/v18.2.2-r05-r03-fullpose-refinement-223017`，仅复制214406的11项启动配置与3项收尾脚本并替换路径；生产变化仅本次pour完整姿态精修/有效nearby seed，物理/接触/轨迹范围/双窗无字/完整指令与预算保持。保存当前7项Isaac源配置测试普通diff与相对214406增量、包结果和元数据；旧DB/任务工件不复制。完成后由主审启动，本代理不另启实例。 / Prepare a fourth fresh run with identical source configuration and closeout scripts, recording the reviewed full source diff and incremental refinement. Keep prior task state separate and hand launch to the parent. (local)
-
-- [eval] [fix] [计划] 完整包733通过/3跳过，唯一失败为圆环fallback的第二处相同全阶段local-failure fixture；同样仅exit注入失败，保留process真实通过及84候选完整exit拒绝检查，不改生产。 / The package reached733 passed/3 skipped; the sole remaining failure is the same overbroad local-IK fault stub in the circular fallback test. Restrict that stub to exit while preserving real process and all84 candidate rejection checks. (local)
-
-
-### 完整姿态精修与原生几何查询 / Full-pose refinement and native geometry query
-
-- [policy] [fix] [完成] `examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py` L2074–2088：pour/path_tool_frame沿用完整pose local refinement，有效nearby primary作seed，其他用当前q；最终连续性和全扫掠不变。 / Refine full pose consistently while preserving measured-state continuity and collision qualification. (local)
-- [eval] [fix] [完成] `tests/test_phase_motion.py` L382–430、L2263–2350、L4476–4512（均相对Isaac Adapter目录）：8项新增覆盖coarse warm-start、完整姿态/hold/sweep及有效/失效seed；原实现新增4early-stop测试全部失败，两处旧故障fixture限exit，不再阻断有效transport。 / Eight regressions preserve real refinement and failure checks; existing injected faults remain scoped to their intended exit boundary. (local)
-- [eval] [exp] [完成] Lula无Isaac复放与固定3姿态native overlap已落盘：new axis .011857/.013311rad，旧 .021212/.020775；最终failed-horizon body误差 .01149mm/.000363rad。probe nominal/refined无hit、旧rejected hitBEAKER，q/time不变；freshBEAKER高.96768mm及目标重建1.8735mm差异已明确，不冒称历史精确回放或整路线许可。 / Kinematic and native payload evidence support the repair with explicit reconstruction and fresh-scene limits. (local)
-
-```diff
-- force_local = operation == "stir" and stage == "process"
-- local_inverse_kinematics(self.tcp, sample, joints, ...)
-+ pour_refinement = operation == "pour" and path_tool_frame is not None
-+ force_local = (operation == "stir" and stage == "process") or pour_refinement
-+ local_seed = primary_goal if valid_nearby_primary_for_pour else joints
-+ local_inverse_kinematics(self.tcp, sample, local_seed, ...)
-# local_delta stays relative to joints; limits/workspace/swept collision unchanged.
-```
-
-- [eval] [exp] [完成/待主审启动 2026-11-29T22:34:01.490301+08:00] 最终单次完整Isaac包734 passed,3 skipped in122.51s；新early-stop回归旧实现4失败；git diff --check通过，Ruff仅既有3项测试/1项生产问题。223017已刷新最终7文件source diff与仅2文件增量，11配置归一一致、10路径替换、8文件字节一致、3脚本语法通过，无旧DB/artifact；资源与精确命令已落盘。当前生产停写，由主审启动，不提交/推送。 / Final full-package validation passes734 tests with3 existing dependency skips; source/configuration provenance is ready for the single parent-owned launch. (local)
-
-- [eval] [exp] [完成/启动 2026-11-29T22:34:44.278221+08:00] 主会话启动223017唯一fresh完整任务，launcher1890417，launch-receipt已保存；当前734项包回归与native payload查询支持修复方向，完整任务仍运行中。native probe使用seed优化前近零精修姿态，最终nearby-primary seed的Lula复放body误差.01149mm/.000363rad；fresh BEAKER高.96768mm、重建目标TCP差1.8735mm、FK残差23.169µm，均不能称历史精确复放。报告L135–151与Latest5同步，执行代理停写待主会话真实结果；不提交/推送。 / The parent launched the single fresh task. Keep the native probe, final-seed kinematic replay and pending live result distinct, including reconstruction/fresh-scene limitations; documentation is synchronized and the executor pauses writes. (local)
-
-- [docs] [docs] [计划/2026-11-29T22:49:18+08:00] 按主审交接仅更新当前报告与v18.2.2：将待启动/待结果旧叙述明确为当时历史状态，补223017本轮acquire回执与当前pour transport运行状态；审核7个Isaac文件现行行号及关键diff，保持native/fixture/live证据边界，完整同步Latest5且不改其他版本。生产/config/运行进程均不改，不提交推送。 / Update only the current report and v18.2.2 record: label historical preparation states, add current-run acquisition evidence, audit the seven Isaac file ranges and synchronize the full Latest5 entry without changing other versions, running code or processes. (local)
-
-## v18.2.1 (2026-11-27 14:55) - codex
-
-### 计划与完成 / Plan and completion
-
-- [eval] [exp] [完成] 保存 Runtime 代理对原始采集的可复跑生产 Grounding 诊断CLI与 production-diagnostic.json 到新 out/robotwin-stack-20261127 目录，保留原始 artifact 来源和离线/无运动范围。 / Preserve a reproducible production-Grounding diagnostic and measurements from the original capture in a new output directory with explicit provenance and offline/no-motion scope. (local)
-- [docs] [fix] [完成] 纠正接续文档将 camera AABB 世界变换误称生产包络的归因；生产已使用完整世界点云，依据新测量区分掩码污染与包络机制。原历史日志及原始测量不修改。 / Correct the camera-AABB attribution using measured production geometry and distinguish mask contamination from envelope construction; retain historical logs and original measurements. (local)
-- [docs] [docs] [完成] 补本版本精确行号、关键 Diff、复跑命令与结果，完整同步最近五版本；不修改运动、生产几何或阈值，不提交/推送，由主审处理。 / Record exact lines, diffs and reproduction results, synchronize the latest five versions, and leave production geometry/motion unchanged; parent owns commit/push. (local)
-- [eval] [fix] [完成] 按主审要求合并临时诊断为单一 --source/--output CLI，消除硬编码源目录、exec耦合与支撑拟合失败后median回退；原脚本/测量保留external，CLI新增完整采集身份与HEAD并对原artifact实跑验证。 / Consolidate the diagnostic into a standalone CLI with explicit paths, fail on support-fit errors, retain external sources and verify against the original capture. (local)
-
-- [eval] [exp] [范围补充] 保存本轮新同步head/front采集小型metadata和front真实视觉链结果摘要，原大图/完整产物保留external；按主审去除冗余旧脚本/JSON副本。 / Preserve fresh synchronized capture metadata and front perception summary, retaining full artifacts externally and removing redundant diagnostic copies. (local)
-
-- [sense] [fix] [完成] 主审通过候选front图确认三块完整入镜，批准正式stack-blocks-three.yaml仅position [0,-.45,.85]→[0,-.7,1.1]、forward [0,1,-.1]→[0,1,-.5]两行；保存候选采集metadata并用既有profile loader验证，不宣称几何污染或stack成功。 / Apply the reviewed two-line front-camera pose correction and validate the existing profile loader; coverage is not a geometry or stacking success claim. (local)
-
-### 文件变更详情 / Exact file changes
-
-- [docs] [fix] [修改] `docs/forge/ROBOTWIN_STACK_CONTINUATION_20261126.md` L1-L3、L48-L89、L93：纠正camera-corner误归因，记录真实生产包络/掩码边缘证据、诊断限制与独立复跑命令；旧验证标明v18.2.0。 / Correct attribution and document measured production geometry, limitations and reproduction, labeling prior validation. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/diagnose.py` L1-L183：单一CLI真实调用Grounding投影与support拟合；显式source/output、原像素顺序核验、原采集只读。 / Standalone production-method replay with explicit paths and verified pixel association. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/production-diagnostic.json` L1-L1057：CLI输出，包含采集身份、分析HEAD、来源与离线范围。 / CLI measurements with capture lineage and offline scope. (local)
-- [docs] [docs] [追加/同步] `changelog/2026-11_part5.md` L819-L899、`CHANGELOG.md` L55-L135：本版完整双语日志和最近五版本同步，历史归档不改。 / Append this version and synchronize the latest five complete records without altering historical archives. (local)
-
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/fresh-run.json` L1-L10：复制新采集来源metadata/结果，完整产物保留external。 / Preserve fresh-capture metadata/results with full artifacts retained externally. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/fresh-capture-result.json` L1-L1：复制新采集来源metadata/结果，完整产物保留external。 / Preserve fresh-capture metadata/results with full artifacts retained externally. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/fresh-capture.json` L1-L52：复制新采集来源metadata/结果，完整产物保留external。 / Preserve fresh-capture metadata/results with full artifacts retained externally. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/fresh-visual-result.json` L1-L6：复制新采集来源metadata/结果，完整产物保留external。 / Preserve fresh-capture metadata/results with full artifacts retained externally. (local)
-
-- [sense] [fix] [修改] `examples/forge-adapters/robotwin20/profiles/robotwin20/stack-blocks-three.yaml` L8-L9：相机位置/朝向改为[0,-.7,1.1]/[0,1,-.5]，修复三块视域覆盖。 / Correct front-camera field-of-view coverage. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/candidate-run.json` L1-L10：候选相机实验配置与新采集身份。 / Candidate-camera experiment configuration and capture lineage. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/candidate-experiment.json` L1-L34：候选相机实验配置与新采集身份。 / Candidate-camera experiment configuration and capture lineage. (local)
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/candidate-capture.json` L1-L52：候选相机实验配置与新采集身份。 / Candidate-camera experiment configuration and capture lineage. (local)
-
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/candidate-front-measurement.json` L1-L1173：候选front真实生产包络、mask边界与桌面污染负结果。 / Candidate front bounds, mask coverage and remaining contamination. (local)
-
-- [eval] [exp] [新增] `out/robotwin-stack-20261127/145656/candidate-summary.json` L1-L279：Runtime最终命令/exit0/同步身份/视觉上下文与污染负结果统一摘要。 / Final Runtime summary of commands, synchronized lineage, perception scope and remaining contamination. (local)
-
-### 关键 Diff / Key diff
-
-```diff
-- camera-corner world Y 0.12980/0.12290/0.10829 m described as production envelope
-+ real Grounding world-cloud Y 0.10824136/0.10056025/0.08158460 m
-+ max-Y mask-edge points lie 52.91/9.57/0 µm above observed table
-- temporary hard-coded source, exec-linked scripts and median fallback
-+ standalone diagnose.py --source --output, actual production projection and support fit
-+ propagate fitting errors; diagnostic_not_production labels band-removal measurements
-- front position [0,-.45,.85], forward [0,1,-.1]
-+ front position [0,-.7,1.1], forward [0,1,-.5]
-```
-
-### 实测与验证 / Measurement and validation
-
-- [eval] [exp] 新采集2026-11-27T06:57:15.379471Z（北京时间14:57:15），同backend head/front同步、seed0、exit0；front Qwen→LA/SAM2 exit0/available但红缺失、绿蓝切边，无三块覆盖/融合证据。旧诊断原采集为2026-11-26，不可混用。 / Fresh synchronized views and successful front inference have incomplete coverage and are distinct from the older capture. (local)
-- [eval] [exp] 主审独立CLI复跑成功，输出 `/tmp/robotwin-production-diagnostic-review-20261127.json`。 / Parent independent replay passed. (local)
-- [eval] [docs] External source: `/home/yanxu/robotwin20-runtime/stack-blocks-three/dual-observation-20261127-145639/`；原诊断：`/home/yanxu/robotwin20-runtime/stack-blocks-three/envelope-diagnosis-20261127/`。 / Full original artifacts remain in these source directories. (local)
-
-- [eval] [exp] 采集为 2026-11-26T09:48:52.061150Z，scene=stack_blocks_three-0-1；分析HEAD=6479a0535eec9799ac0a8096fc9b06c228131607。Runtime原目录为 `/home/yanxu/robotwin20-runtime/stack-blocks-three/envelope-diagnosis-20261127`；原capture/mask/cloud/标定未修改。 / Measurements replay the original timestamped capture and preserve its source artifacts. (local)
-- [eval] [exp] 对原capture运行CLI，exit0；生产尺寸、camera-corner、像素、支撑拟合及诊断删带尺寸与原测量JSON逐值一致。原三个临时脚本亦在独立临时目录依次复跑，exit0，三个JSON与源副本相等。CLI完整Ruff和git diff --check通过。 / The CLI and isolated original-script replay pass; compared values match exactly, and lint/whitespace checks pass. (local)
-- [eval] [docs] 桌面70795点/65379 inlier，height=0.7405738729m；掩码边缘深度跳变约67/63/62mm。诊断删桌面2mm带38/44/29点后Y变为0.06281347/0.06287808/0.05037463m，同时会删真实底边，不是生产修复或堆叠通过证据。 / Edge-depth evidence identifies contamination; band exclusion is diagnostic and cannot certify a corrected object or successful stack. (local)
-- [env] [docs] 本版生产Python不变，仅修正正式front相机profile两行；离线诊断之外有独立新同步采集和front视觉链，无运动，不改生产几何/足迹阈值。当前路线/接触/停止资格及三块执行仍待后续；本版不复跑旧564项功能回归。 / This version adds diagnostics and separate fresh observation metadata; live qualification remains open and prior functional tests were not rerun. (local)
-
-```bash
-export PYTHONPATH=examples/forge-adapters/robotwin20/src:examples/forge-skills/pick-place-workflow/src
-stack_replay_dir=$(mktemp -d)
-.venv/bin/python out/robotwin-stack-20261127/145656/diagnose.py \
-  --source /home/yanxu/robotwin20-runtime/stack-blocks-three/continuation-20261126-174549 \
-  --output "$stack_replay_dir/production-diagnostic.json"
-.venv/bin/ruff check out/robotwin-stack-20261127/145656/diagnose.py
-git diff --check
-```
-
-- [eval] [exp] 候选采集2026-11-27T07:03:41.024775Z，同backend同步；front真实Qwen→LA/SAM2 exit0/available，red/green/blue cube与white surface四实体，ambiguities=[]，三块mask/cloud/geometry齐全。主审看图确认三块不切边；既有load_runtime_profile返回修正配置和head/front两路。不能称几何污染已修或stack成功。 / Candidate front perception covers all three cubes and profile loading passes; contamination and stack execution remain unproven. (local)
-
-- [eval] [exp] 候选mask bbox红[25,93,53,124]绿[60,109,96,144]蓝[235,112,266,145]均不触边；生产Y却为0.174711/0.156621/0.142315m，桌面2mm带31/51/30点，污染未修。后续视觉metric前景深度分层，保留原点/残差。 / FOV is corrected but slanted-view table contamination enlarges production bounds; depth foreground separation remains necessary. (local)
-- [eval] [exp] 主审独立backend/task-adapter两套件42 passed in0.29s。 / Parent regression passed all42 checks. (local)
-
-```bash
-PYTHONPATH=examples/forge-adapters/robotwin20/src:examples/forge-adapters/robotwin20/runtime:examples/forge-skills/pick-place-workflow/src .venv/bin/python -m pytest -q examples/forge-adapters/robotwin20/tests/test_robotwin_backend_contract.py examples/forge-adapters/robotwin20/tests/test_robotwin_task_adapters.py --tb=short
-```
-
-### Git 提交 / Git receipt
-
-- Commit: `1da81fbb`; Branch: `feature/planning-loop`; 时间 / Time: 2026-11-27 15:10:56 +0800.
-- [chore] [docs] 主审确认 `git push origin feature/planning-loop` 成功，exit 0，范围 `6479a053..1da81fbb`。 / Parent confirmed successful push to `origin/feature/planning-loop`, exit 0, range `6479a053..1da81fbb`. (commit 1da81fbb)

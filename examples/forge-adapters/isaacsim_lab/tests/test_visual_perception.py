@@ -1785,9 +1785,9 @@ def test_task_affordance_selects_rod_endpoint_opposite_the_shaft_grasp(tmp_path)
                       for y in (-.001, .001) for z in (-.001, .001)])
     endpoints = [
         ("process-feature://rod/a", "entity://source", {"feature_kind": "rod_endpoint_pair",
-         "feature_role": "endpoint_a", "origin_world": [0., 0., 0.], "tip_world": [.3, 0., 0.]}),
+         "feature_role": "endpoint_a", "origin_world": [0., 0., 0.], "tip_world": [.3, 0., 0.], "axis_world": [1., 0., 0.]}),
         ("process-feature://rod/b", "entity://source", {"feature_kind": "rod_endpoint_pair",
-         "feature_role": "endpoint_b", "origin_world": [.3, 0., 0.], "tip_world": [0., 0., 0.]}),
+         "feature_role": "endpoint_b", "origin_world": [.3, 0., 0.], "tip_world": [0., 0., 0.], "axis_world": [-1., 0., 0.]}),
     ]
     provider, request, _ = _task_affordance_fixture(
         tmp_path, operation="stir", grasp_position=[.09, 0., 0.], source_category="stir_tool",
@@ -1796,8 +1796,110 @@ def test_task_affordance_selects_rod_endpoint_opposite_the_shaft_grasp(tmp_path)
     result = provider.propose(request)
     assert result["status"] == "available"
     assert result["candidates"][0]["process_feature_refs"] == [
-        "process-feature://rod/b", "process-feature://beaker/rim",
+        "process-feature://rod/a", "process-feature://beaker/rim",
     ]
+    selected_ref = result["candidates"][0]["process_feature_refs"][0]
+    selected = next(feature for ref, _entity, feature in endpoints if ref == selected_ref)
+    tip, origin = np.asarray(selected["tip_world"]), np.asarray(selected["origin_world"])
+    assert np.linalg.norm(tip - [.09, 0., 0.]) > np.linalg.norm(origin - [.09, 0., 0.])
+    assert selected["axis_world"] == pytest.approx((tip - origin) / np.linalg.norm(tip - origin))
+
+
+def _rod_working_end_execution_fixture(tmp_path):
+    rod = np.asarray([[x, y, z] for x in np.linspace(0., .3, 80)
+                      for y in (-.001, .001) for z in (-.001, .001)])
+    endpoints = [
+        ("process-feature://rod/a", "entity://source", {"feature_kind": "rod_endpoint_pair",
+         "feature_role": "endpoint_a", "origin_world": [0., 0., 0.], "tip_world": [.3, 0., 0.],
+         "axis_world": [1., 0., 0.], "size_m": [.3, .002, .002]}),
+        ("process-feature://rod/b", "entity://source", {"feature_kind": "rod_endpoint_pair",
+         "feature_role": "endpoint_b", "origin_world": [.3, 0., 0.], "tip_world": [0., 0., 0.],
+         "axis_world": [-1., 0., 0.], "size_m": [.3, .002, .002]}),
+    ]
+    provider, request, grasp_ref = _task_affordance_fixture(
+        tmp_path, operation="stir", grasp_position=[.09, 0., 0.], source_category="stir_tool",
+        source_points=rod, source_features=endpoints,
+    )
+    visual = object.__new__(LabVisualPerception)
+    visual.__dict__.update({key: value for key, value in vars(provider.perception).items()
+                            if key != "_records"})
+    grasps = object.__new__(RecordedGraspProvider)
+    grasps.__dict__.update(vars(visual.grasps))
+    visual.grasps = grasps
+    identity = {key: request[key] for key in ("observation_ref", "scene_revision", "frame_id", "calibration_ref")}
+    visual.captures = {request["calibration_ref"]: (identity, {})}
+    visual.identities, visual.capabilities = {}, {}
+    for record in visual.observations[request["calibration_ref"]].values():
+        record.update(geometry_qualification="validated_observation", geometry_ref="artifact://labutopia/geometry/rod")
+    candidates = visual.process_feature_sets[request["process_feature_candidate_set_ref"]]["candidates"]
+    candidates["process-feature://beaker/rim"][2].update(origin_world=[0., 0., .7], size_m=[.06, .06, .1])
+    calls = []
+
+    def bind_entities(arguments):
+        return {"status": "available", "records": [
+            {"entity_ref": claim["entity_ref"], "prim_path": "/World/" + claim["entity_ref"].removeprefix("entity://"),
+             "captured_body_pose": np.eye(4).tolist()} for claim in arguments["claims"]], "capabilities": {}}
+
+    def probe(arguments):
+        calls.append(arguments)
+        return {"status": "available", "candidate_ref": arguments["candidate_ref"], **identity,
+                "feasibility_ref": "artifact://labutopia/grasp-approach/working-end.json",
+                "motion_authorized": False, "world_change_started": False}
+
+    visual.engine = SimpleNamespace(bind_observed_entities=bind_entities, qualify_grasp_approach=probe)
+    provider.perception = visual
+    provider.approach_feasibility = visual.qualify_grasp_approach
+    return provider, request, grasp_ref, calls
+
+
+def test_stir_affordance_selected_far_tip_reaches_native_probe_with_public_two_end_contract(tmp_path):
+    from pick_place_workflow.process_features import ProcessFeaturePreparationEndpoint
+
+    provider, request, _grasp_ref, calls = _rod_working_end_execution_fixture(tmp_path)
+    public_request = {key: value for key, value in request.items()
+                      if key not in {"grasp_candidate_set_ref", "process_feature_candidate_set_ref", "selected_process_feature_refs"}}
+    public_request.update(candidate_set_ref=request["process_feature_candidate_set_ref"],
+                          selected_feature_refs=request["selected_process_feature_refs"], freshness_ms=0, max_age_ms=1000)
+    endpoint = ProcessFeaturePreparationEndpoint(provider.perception)
+    assert endpoint.invoke(public_request)["status"] == "available"
+    assert endpoint.invoke({**public_request, "selected_feature_refs": [
+        "process-feature://rod/a", "process-feature://beaker/rim"]})["status"] == "ambiguous"
+
+    result = provider.propose(request)
+
+    assert result["status"] == "available"
+    assert result["candidates"][0]["process_feature_refs"] == ["process-feature://rod/a", "process-feature://beaker/rim"]
+    assert len(calls) == 1
+    target = calls[0]["manipulation_target"]
+    origin = np.asarray(target["object_pose"]["position_m"])
+    tip = origin + target["tool_frame"]["tip_offset_m"]
+    assert origin == pytest.approx([.15, 0., 0.])
+    assert tip == pytest.approx([.3, 0., 0.])
+    assert target["tool_frame"]["tip_axis_local"] == pytest.approx([1., 0., 0.])
+    assert np.linalg.norm(tip - target["grasp_frame"]["position_m"]) == pytest.approx(.21)
+    assert calls[0]["observation_model"]["geometry_ref"] == "artifact://labutopia/geometry/rod"
+
+
+@pytest.mark.parametrize("mismatch", ("capture", "unknown_ref", "role"))
+def test_stir_internal_working_end_validation_preserves_lineage_and_roles(tmp_path, mismatch):
+    provider, request, grasp_ref, calls = _rod_working_end_execution_fixture(tmp_path)
+    binding = {**{key: request[key] for key in ("observation_ref", "scene_revision", "frame_id", "calibration_ref")},
+               "entity_ref": "entity://source", "destination_ref": "destination://beaker",
+               "candidate_ref": grasp_ref, "grasp_candidate": provider.perception.grasps.captures[request["calibration_ref"]][grasp_ref],
+               "process_feature_candidate_set_ref": request["process_feature_candidate_set_ref"],
+               "process_feature_refs": ["process-feature://rod/a", "process-feature://beaker/rim"]}
+    if mismatch == "capture":
+        binding["calibration_ref"] = "artifact://calibration/other"
+    elif mismatch == "unknown_ref":
+        binding["process_feature_refs"][0] = "process-feature://rod/unknown"
+    else:
+        provider.perception.process_feature_sets[request["process_feature_candidate_set_ref"]]["candidates"]["process-feature://rod/a"][2]["feature_role"] = "unknown"
+    result = provider.perception.qualify_grasp_approach({
+        "operation": "stir", "binding": binding, "candidate_ref": grasp_ref,
+        **{key: binding[key] for key in ("observation_ref", "scene_revision", "frame_id", "calibration_ref")}})
+    assert result["status"] == "unavailable"
+    assert result["failure_code"] == "grasp_approach_target_unavailable"
+    assert calls == []
 
 
 def test_simulator_truth_snapshot_passes_public_understanding_endpoint(tmp_path):

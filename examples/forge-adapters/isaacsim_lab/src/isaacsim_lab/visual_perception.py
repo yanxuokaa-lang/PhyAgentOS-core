@@ -753,7 +753,7 @@ class LabGraspTaskAffordanceProvider:
         pose, points = self._candidate_pose(candidate, record), self._world_points(record)
         if pose is None or points is None:
             return None, "rod grasp pose or point-cloud evidence is unavailable"
-        ends = [(ref, np.asarray(feature.get("origin_world"), dtype=float)) for ref, feature in endpoints]
+        ends = [(ref, np.asarray(feature.get("tip_world"), dtype=float)) for ref, feature in endpoints]
         if any(point.shape != (3,) or not np.isfinite(point).all() for _, point in ends):
             return None, "rod endpoint geometry is unresolved"
         first, second = ends[0][1], ends[1][1]
@@ -1171,7 +1171,7 @@ class LabVisualPerception:
                 "selected_feature_refs": selected_refs,
                 **{key: binding[key] for key in ("observation_ref", "scene_revision", "frame_id", "calibration_ref")},
             }
-            validation = self.validate_selection(feature_request)
+            validation = self.validate_selection(feature_request, working_end_selected=process_type == "stir")
             if validation.get("status") != "available":
                 raise ValueError(validation.get("error", "selected process features are unavailable"))
             selected_features = self._selected_feature_records(
@@ -1313,7 +1313,7 @@ class LabVisualPerception:
             "calibration_ref": request["calibration_ref"], "candidates": candidates,
         }
 
-    def validate_selection(self, request):
+    def validate_selection(self, request, *, working_end_selected=False):
         """Bind selected refs to the current private capture before preparation."""
         identity = {key: request[key] for key in (
             "candidate_set_ref", "selected_feature_refs", "observation_ref", "scene_revision", "frame_id", "calibration_ref"
@@ -1341,8 +1341,12 @@ class LabVisualPerception:
         destination_selected = [available[ref][2] for ref in selected if available[ref][0] == destination_ref]
         if request["operation"] == "pour" and (len(source_selected) != 1 or len(destination_selected) != 1):
             return {"status": "ambiguous", **identity, "error": "pour selects exactly one source rim and one destination rim"}
-        if request["operation"] == "stir" and (len(source_selected) != 2 or len(destination_selected) != 1):
-            return {"status": "ambiguous", **identity, "error": "stir selects both rod endpoints and one destination rim"}
+        if request["operation"] == "stir":
+            endpoint_count = 1 if working_end_selected else 2
+            if len(source_selected) != endpoint_count or len(destination_selected) != 1:
+                message = ("stir selects one qualified working endpoint and one destination rim"
+                           if working_end_selected else "stir selects both rod endpoints and one destination rim")
+                return {"status": "ambiguous", **identity, "error": message}
         for ref in selected:
             entity, _index, feature = available[ref]
             kind = feature.get("feature_kind")
@@ -1353,7 +1357,9 @@ class LabVisualPerception:
                 return {"status": "invalid", **identity, "error": "stir operation requires a rod endpoint candidate"}
         if request["operation"] == "stir":
             roles = {available[ref][2].get("feature_role") for ref in selected if available[ref][0] == source_ref}
-            if roles != {"endpoint_a", "endpoint_b"}:
+            expected_roles = {"endpoint_a", "endpoint_b"}
+            valid_roles = len(roles) == 1 and roles <= expected_roles if working_end_selected else roles == expected_roles
+            if not valid_roles:
                 return {"status": "ambiguous", **identity, "error": "stir requires distinct endpoint_a and endpoint_b candidates"}
         return {"status": "available", **identity, "selected_feature_refs": list(selected)}
 

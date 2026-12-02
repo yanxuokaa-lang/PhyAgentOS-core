@@ -12,6 +12,7 @@ import json
 import math
 import time
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from copy import deepcopy
 from datetime import datetime, timezone
 from functools import cached_property
@@ -60,6 +61,21 @@ def prim_path_is_within(path, root):
     """Match one USD prim or its descendants without prefix collisions."""
     root = str(root).rstrip("/")
     return bool(root and (path == root or path.startswith(root + "/")))
+
+
+def source_motion_config(config, source):
+    distances = config.get("source_lift_distances_m", {})
+    if not isinstance(distances, Mapping):
+        raise PhaseMotionError("invalid_motion_configuration", "source_lift_distances_m must be a mapping")
+    matches = [root for root in distances if prim_path_is_within(source, root)]
+    if not matches:
+        return config
+    root = max(matches, key=lambda value: len(str(value).rstrip("/")))
+    distance = distances[root]
+    if (isinstance(distance, bool) or not isinstance(distance, (int, float))
+            or not math.isfinite(distance) or distance <= 0.):
+        raise PhaseMotionError("invalid_motion_configuration", "source lift distance must be finite and positive")
+    return {**config, "lift_distance_m": max(config["lift_distance_m"], distance)}
 
 
 def preparation_result(arguments, route, evidence):
@@ -215,6 +231,34 @@ def support_contact_allowed(stage, body_pose, supported_pose, tolerance):
         return False
     delta = body_pose[:3, 3] - supported_pose[:3, 3]
     return bool(-.002 <= delta[2] <= tolerance)
+
+
+def measured_acquire_extraction_waypoints(observed, tcp, original, tool_frame, config):
+    """Restore the supported shaft orientation about its measured grasp height.
+
+    The centerline point at the TCP's shaft height stays fixed while the held
+    tool returns to its original supported rotation. Lift only after that
+    correction, using the same measured TCP-to-object relation throughout.
+    """
+    observed = np.asarray(observed, dtype=float)
+    tcp = np.asarray(tcp, dtype=float)
+    original = np.asarray(original, dtype=float)
+    relation = np.linalg.inv(tcp) @ observed
+    axis = np.array(tool_frame["tip_axis_local"], dtype=float, copy=True)
+    axis /= np.linalg.norm(axis)
+    tcp_in_object = (np.linalg.inv(observed) @ tcp)[:3, 3]
+    anchor_local = axis * np.dot(tcp_in_object, axis)
+    anchor_world = observed[:3, 3] + observed[:3, :3] @ anchor_local
+    correction = Rotation.from_matrix(original[:3, :3] @ observed[:3, :3].T).as_rotvec()
+    waypoints = []
+    for fraction in np.linspace(.2, 1., 5):
+        corrected = observed.copy()
+        corrected[:3, :3] = Rotation.from_rotvec(correction * fraction).as_matrix() @ observed[:3, :3]
+        corrected[:3, 3] = anchor_world - corrected[:3, :3] @ anchor_local
+        waypoints.append((corrected @ np.linalg.inv(relation), 0., "lift"))
+    lifted = waypoints[-1][0].copy()
+    lifted[2, 3] += config["lift_distance_m"]
+    return [*waypoints, (lifted, config["settle_s"], "lift")]
 
 
 def smooth_joint_segment(start, goal, dt, velocity_limit, acceleration_limit):
@@ -1504,6 +1548,7 @@ class IsaacPhaseMotion:
         target = _target_in_world(arguments["manipulation_target"])
         aperture_check = self.validate_grasp_aperture(target) if operation == "acquire" else None
         source = target.get("tool_prim_path") or target["entity_prim_path"]
+        motion_config = source_motion_config(self.config, source)
         previous = arguments.get("phase_route", {})
         model_pose, relation = self.bind_observed_model(source, target, arguments["observation_model"], previous)
         tcp, body = self.tcp(), self.observed_pose(source)
@@ -1517,7 +1562,7 @@ class IsaacPhaseMotion:
             desired = pose_matrix(grasp["position_m"], grasp["orientation_xyzw"])
             approach = np.asarray(target["approach_direction"]["vector"])
         elif operation == "place":
-            waypoints = place_waypoints(np.asarray(original_return), tcp_from_object, self.config)
+            waypoints = place_waypoints(np.asarray(original_return), tcp_from_object, motion_config)
         else:
             # Receiving-vessel process features were refreshed from the current
             # observation by the Provider, not corrected from simulator truth.
@@ -1564,12 +1609,14 @@ class IsaacPhaseMotion:
                 # falls back to the first configured element.
                 selection = getattr(self, "_probe_variant_selection", {}).get(target.get("candidate_ref"))
                 if (selection is not None
-                        and selection.get("scene_revision") == arguments.get("scene_revision")
-                        and selection.get("axial_symmetry_angle_rad") is not None):
-                    variants = tuple(variant for variant in variants
-                                     if variant[0] is not None
-                                     and abs(variant[0] - selection["axial_symmetry_angle_rad"]) <= 1e-9
-                                     ) or (variants[0],)
+                        and selection.get("scene_revision") == arguments.get("scene_revision")):
+                    if selection.get("axial_symmetry_angle_rad") is not None:
+                        variants = tuple(variant for variant in variants
+                                         if variant[0] is not None
+                                         and abs(variant[0] - selection["axial_symmetry_angle_rad"]) <= 1e-9
+                                         ) or (variants[0],)
+                    else:
+                        variants = (variants[0],)
                     staging_corridors = tuple(corridor for corridor in staging_corridors
                                               if abs(corridor[0] - selection["approach_distance_m"]) <= 1e-9
                                               ) or (staging_corridors[0],)
@@ -1708,12 +1755,12 @@ class IsaacPhaseMotion:
                     try:
                         if strategy == "direct":
                             candidate_waypoints = acquire_direct_route_waypoints(
-                                tcp, variant_desired, variant_approach, corridor, self.config,
+                                tcp, variant_desired, variant_approach, corridor, motion_config,
                             )
                         else:
                             candidate_waypoints = acquire_route_waypoints(
                                 tcp, variant_desired, variant_approach, clearance,
-                                transport_quaternion, corridor, self.config,
+                                transport_quaternion, corridor, motion_config,
                             )
                         waypoint_prefixes = tuple(_acquire_waypoint_prefixes(candidate_waypoints))
                         prefix_by_stage = dict(waypoint_prefixes)
@@ -3095,6 +3142,7 @@ class IsaacPhaseMotion:
         lift_grip_confirmed = False
         recovery = None
         terminal_exit_correction = None
+        acquire_extraction_requalified = False
         self.world.play()
 
         def contacts():
@@ -3215,7 +3263,7 @@ class IsaacPhaseMotion:
                     if position_error > self.config["position_tolerance_m"] or rotation_error > .02:
                         # Approach the original support pose with the attachment
                         # measured at the end of transport.
-                        waypoints = place_waypoints(supported_pose, relation, self.config)
+                        waypoints = place_waypoints(supported_pose, relation, source_motion_config(self.config, source))
                         if last_stage == "transport":
                             waypoints = waypoints[1:]
                         tracking = self.qualify(waypoints, source, relation, operation, supported_pose,
@@ -3233,6 +3281,30 @@ class IsaacPhaseMotion:
                     supported_pose = self.observed_pose(source)
                     grasp_relation = np.linalg.inv(self.tcp()) @ supported_pose
                     lift_grip_confirmed = last_stage == "close"
+                    if operation == "acquire" and axial_symmetry is not None:
+                        start = self.joints()
+                        current_tcp = self.tcp(start)
+                        tool = route["target"]["tool_frame"]
+                        waypoints = measured_acquire_extraction_waypoints(
+                            supported_pose, current_tcp, original, tool, source_motion_config(self.config, source))
+                        tracking = self.qualify(waypoints, source, grasp_relation, operation, supported_pose,
+                                                initial_joints=start, initial_pose=current_tcp, path_tool_frame=tool)
+                        tracking.update(operation=operation, source_path=source,
+                                        tcp_from_object=grasp_relation.tolist(),
+                                        original_return_pose=supported_pose.tolist())
+                        self._time_phase_route(tracking)
+                        tracking_refs.append(self._artifact("readiness", {
+                            "kind": "measured_acquire_extraction", "scene_revision": route["scene_revision"],
+                            "source_path": source, "target": route["target"],
+                            "captured_at": datetime.now(timezone.utc).isoformat(),
+                            "simulation_time_s": float(self.world.current_time),
+                            "observed_model_pose": supported_pose.tolist(), "tcp_pose": current_tcp.tolist(),
+                            "tcp_from_object": grasp_relation.tolist(),
+                            "original_return_pose": original.tolist(), "route": tracking}))
+                        points = iter(tracking["execution_steps"])
+                        point = next(points)
+                        last_goal = np.asarray(tracking["steps"][-1]["joints"])
+                        acquire_extraction_requalified = True
                 if stage in {"open", "release", "retreat"}:
                     finger_target = np.full(2, .04)
                 start = self.joints()
@@ -3539,7 +3611,7 @@ class IsaacPhaseMotion:
                 recovery["target_joints"]
                 if recovery is not None
                 else last_goal
-                if (track_stir or operation in {"pour", "place"}) and status == "succeeded"
+                if (track_stir or operation in {"pour", "place"} or acquire_extraction_requalified) and status == "succeeded"
                 else np.asarray(route["steps"][-1]["joints"])
             )
             actual_tcp = self.tcp()

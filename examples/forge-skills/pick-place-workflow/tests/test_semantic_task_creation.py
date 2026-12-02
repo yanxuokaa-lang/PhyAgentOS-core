@@ -200,6 +200,82 @@ def test_semantic_builder_is_provider_replaceable():
     assert first["nodes"][4]["input_bindings"]["binding"]["entity_ref"] != second["nodes"][4]["input_bindings"]["binding"]["entity_ref"]
 
 
+def _standalone_stir_request():
+    return {
+        "subtask_id": "stir-glass-rod", "operation": "stir",
+        "source_category": "stir_tool", "destination_category": "mixing_vessel",
+        "source_selector": {"label": "glass-rod"},
+        "destination_selector": {"label": "mixing-vessel"},
+        "sensor_refs": ["camera/front"], "max_age_ms": 1000, "depends_on": [],
+        "parameters": {"radius_m": 0.009, "depth_m": 0.04, "turns": 2.0,
+                       "duration_s": 4.0, "direction": "ccw"},
+        "semantic_intent": {"goal": "stir the vessel and return the rod to its rack",
+                            "allowed_arms": ["franka"], "coordination_mode": "single_arm",
+                            "success_criteria": ["rod returned", "final empty hand"]},
+    }
+
+
+@pytest.mark.parametrize("description", [
+    "Independently stir BEAKER with GLASS_ROD and return it to its rack.",
+    "单独抓取GLASS_ROD，在BEAKER搅拌后返回原架位",
+    "單獨抓取GLASS_ROD，在BEAKER攪拌後返回原架位",
+])
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+def test_semantic_builder_binds_standalone_stir_without_pour_actions(description, asynchronous):
+    calls = []
+
+    def query(tool_id, arguments):
+        calls.append(tool_id)
+        return _mixture_query(tool_id, arguments)
+
+    async def async_query(tool_id, arguments):
+        return query(tool_id, arguments)
+
+    request = _standalone_stir_request()
+    if asynchronous:
+        plan = asyncio.run(_async_builder(async_query).build(description, [request]))
+    else:
+        plan = _builder(query).build(description, [request])
+
+    assert calls == ["scene.observe", "scene.understand", "grasp.propose", "manipulation.capabilities"]
+    nodes = plan["nodes"]
+    assert [node["capability"] for node in nodes] == [
+        "manipulation.process_features", "manipulation.prepare_process_features",
+        "manipulation.grasp_task_affordances", "manipulation.prepare_grasp_task_affordance",
+        "manipulation.execute_subtask", "task.verify",
+    ]
+    actions = [node for node in nodes if node["capability"] == "manipulation.execute_subtask"]
+    assert [node["input_bindings"]["operation"] for node in actions] == ["stir"]
+    action = actions[0]
+    assert action["dependencies"] == ["stir-glass-rod.prepare_grasp_task_affordance"]
+    binding = action["input_bindings"]["binding"]
+    assert binding["entity_ref"] == "entity://glass-rod"
+    assert binding["destination_ref"] == "destination://mixing-vessel"
+    assert binding["destination_semantic_label"] == "mixing-vessel"
+    assert binding["candidate_ref"] == "candidate://mix-scene/glass-rod/0"
+    assert binding["observation_ref"] == "observation://mix-scene/front"
+    assert action["input_bindings"]["parameters"] == request["parameters"]
+    assert action["input_bindings"]["semantic_intent"] == request["semantic_intent"]
+    assert nodes[-1]["dependencies"] == ["stir-glass-rod"]
+
+
+@pytest.mark.parametrize("description", [
+    "MiX the reagents and stir with the glass rod",
+    "Stir the MiXtUrE with the glass rod",
+    "混合试剂后用玻璃棒搅拌",
+])
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+def test_semantic_builder_rejects_explicit_mixture_with_standalone_stir(description, asynchronous):
+    async def async_query(tool_id, arguments):
+        return _mixture_query(tool_id, arguments)
+
+    with pytest.raises(SemanticTaskCreationError, match="at least two reagent pour subtasks"):
+        if asynchronous:
+            asyncio.run(_async_builder(async_query).build(description, [_standalone_stir_request()]))
+        else:
+            _builder(_mixture_query).build(description, [_standalone_stir_request()])
+
+
 @pytest.mark.parametrize("parameters", [
     {"radius_m": 0.009, "depth_m": 0.04, "turns": 2.0, "duration_s": 4.0},
     {"radius_m": 0.009, "depth_m": 0.04, "turns": 2.0, "duration_s": 4.0,

@@ -196,15 +196,17 @@ def test_rod_candidates_leave_each_end_free():
     points = _cylinder(radius=0.005, height=length, center=(0.5, 0.0, 0.1), axis="x")
     pair = {"origin_world": [0.4, 0.0, 0.1], "tip_world": [0.6, 0.0, 0.1]}
     candidates = rod_grasp_candidates(points, pair, gripper=GRIPPER, base_xy=(0.0, 0.0))
-    assert len(candidates) == 2
+    assert len(candidates) == 10
     positions = [np.asarray(value["position_world_m"]) for value in candidates]
     # Shaft fractions 0.3 and 0.7 leave opposite ends farther than the ambiguity ratio.
     distances = np.linalg.norm(positions[0] - np.asarray([[0.4, 0, 0.1], [0.6, 0, 0.1]]), axis=1)
     assert abs(distances[0] - distances[1]) > length * 0.12
-    for value in candidates:
+    for index, value in enumerate(candidates):
         rotation = value["rotation_world"]
         assert np.allclose(rotation[:, 2], [1, 0, 0], atol=2e-3)
-        assert np.allclose(rotation[:, 0], [0, -1, 0], atol=2e-3)  # deterministic perpendicular
+        if index < 2:
+            # Original zero-angle deterministic perpendicular remains first.
+            assert np.allclose(rotation[:, 0], [0, -1, 0], atol=2e-3)
 
 
 def test_rod_candidates_reject_short_rods():
@@ -212,6 +214,83 @@ def test_rod_candidates_reject_short_rods():
     points = _cylinder(radius=0.005, height=0.03, center=(0.515, 0.0, 0.1), axis="x")
     with pytest.raises(OracleGraspGeometryError):
         rod_grasp_candidates(points, pair, gripper=GRIPPER, base_xy=(0.0, 0.0))
+
+
+@pytest.mark.parametrize("rotation_vector", ([0., np.pi / 2, 0.], [.45, -.3, .2]))
+def test_rod_approach_preserves_shaft_geometry_for_horizontal_and_tilted_axes(rotation_vector):
+    rotation = Rotation.from_rotvec(rotation_vector).as_matrix()
+    center = np.array([.4, .2, .6])
+    axis = rotation[:, 2]
+    points = _cylinder(.003, .25, (0., 0., 0.)) @ rotation.T + center
+    first, second = center - axis * .125, center + axis * .125
+    candidates = rod_grasp_candidates(points, {"origin_world": first, "tip_world": second},
+                                      gripper=GRIPPER, base_xy=(-.45, 0.))
+    assert len(candidates) == 10
+    for index, candidate in enumerate(candidates):
+        fraction = (.3, .7)[index % 2]
+        frame = candidate["rotation_world"]
+        position = np.asarray(candidate["position_world_m"])
+        assert frame.T @ frame == pytest.approx(np.eye(3), abs=1e-12)
+        assert np.linalg.det(frame) == pytest.approx(1.)
+        assert frame[:, 2] == pytest.approx(axis)
+        assert np.dot(frame[:, 0], axis) == pytest.approx(0., abs=1e-12)
+        projection = np.dot(position - first, axis)
+        assert projection == pytest.approx(.25 * fraction)
+        radial = position - first - projection * axis
+        assert np.linalg.norm(radial) == pytest.approx(.003)
+        assert radial / np.linalg.norm(radial) == pytest.approx(frame[:, 0])
+        assert max(projection, .25 - projection) - max(GRIPPER["finger_height_m"],
+                                                       GRIPPER["finger_depth_m"]) / 2 > .14
+
+
+@pytest.mark.parametrize("rod_rotation", ([0., 0., 0.], [.45, -.3, .2], [np.pi / 2, 0., 0.]))
+def test_rod_provider_rotates_contact_and_tcp_together_on_base_side(tmp_path, rod_rotation):
+    store = LabArtifactStore(tmp_path)
+    center = np.array([-.23875, -.07928, .84355])
+    rod_frame = Rotation.from_rotvec(rod_rotation).as_matrix()
+    axis = rod_frame[:, 2]
+    first, second = center - axis * .125, center + axis * .125
+    points = _cylinder(.003, .25, (0., 0., 0.)) @ rod_frame.T + center
+    transform = _world_from_camera()
+    features = [{"feature_kind": "rod_endpoint_pair", "origin_world": a.tolist(),
+                 "tip_world": b.tolist()} for a, b in ((first, second), (second, first))]
+    record = _write_record(store, category="stir_tool", features=features,
+                          points=(points-transform[:3, 3]) @ transform[:3, :3], transform=transform)
+    base = np.array([-.45, 0.])
+    provider = OracleSimulatorTruthGraspProvider(store, gripper_geometry=GRIPPER, base_xy=base)
+    provider.bind_records(lambda calibration_ref: {record["entity_ref"]: record})
+    output = provider.propose(_propose_request(record))
+    provider_from_tcp = np.array([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1]])
+    assert len(output["candidates"]) == 10
+    angles = (0., -np.pi / 8, np.pi / 8, -np.pi / 4, np.pi / 4)
+    original_approach = _approach_perpendicular_to_axis(
+        -_horizontal_toward_base(points.mean(0), base), axis)
+    for index, candidate in enumerate(output["candidates"]):
+        fraction, angle = (.3, .7)[index % 2], angles[index // 2]
+        pose, approach = candidate_world_pose(candidate, transform, provider_from_tcp)
+        radial_direction = Rotation.from_rotvec(axis * angle).apply(original_approach)
+        assert candidate["candidate_ref"].endswith(f"/{index}")
+        assert pose[:3, 2] == pytest.approx(approach)
+        assert approach == pytest.approx(radial_direction)
+        # Actual provider-to-TCP mapping retains the shaft axis as -TCP x.
+        assert pose[:3, 0] == pytest.approx(-axis)
+        assert pose[:3, :3].T @ pose[:3, :3] == pytest.approx(np.eye(3), abs=1e-12)
+        assert np.linalg.det(pose[:3, :3]) == pytest.approx(1.)
+        axial_projection = float(np.dot(pose[:3, 3] - first, axis))
+        assert axial_projection == pytest.approx(.25 * fraction)
+        radial = pose[:3, 3] - first - axial_projection * axis
+        assert radial == pytest.approx(radial_direction * .003)
+        assert np.linalg.norm(radial) == pytest.approx(.003)
+        half_finger_span = max(GRIPPER["finger_height_m"], GRIPPER["finger_depth_m"]) / 2
+        assert min(axial_projection, .25-axial_projection) - half_finger_span > .04
+        assert max(axial_projection, .25-axial_projection) - half_finger_span > .14
+        if index < 2:
+            assert pose[:3, 3] == pytest.approx(first + (second-first)*fraction + original_approach*.003)
+        for distance in (.12, .18):
+            pre = pose[:3, 3] - approach * distance
+            assert np.dot(pre[:2]-pose[:2, 3], base-center[:2]) > 0.
+            assert np.linalg.norm(pre[:2]-base) < np.linalg.norm(pose[:2, 3]-base)
+            assert np.dot(pre-first, axis) == pytest.approx(axial_projection)
 
 
 def _write_record(store, *, category, features, points, transform):
