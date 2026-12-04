@@ -1,0 +1,225 @@
+{
+  "source_scene": "labutopia-ridgebase-stir-scene.usda",
+  "asset_root": "../../../../out/dual-nero-assets/open_nero",
+  "donor_urdf": "open_nero_description/urdf/dual_nero_isaac.urdf",
+  "upstream_repository": "https://github.com/agilexrobotics/open_nero.git",
+  "upstream_revision_reference": "9164ce5b4ced1f0926a18849fc6cf70b392a4e54",
+  "table_top_z_m": 0.7123860691,
+  "robot_prim_path": "/World/DualNero",
+  "rig_prim_path": "/World/DualNeroRig",
+  "original_robot_roots": [
+    "/World/Franka",
+    "/World/Ridgebase"
+  ],
+  "base_origin_m": [
+    -0.55,
+    0.0,
+    0.7323860691
+  ],
+  "base_plate": {
+    "size_m": [
+      0.2,
+      0.78,
+      0.02
+    ],
+    "mass_kg": 3.0
+  },
+  "arm_mounts": {
+    "left": {
+      "translation_m": [
+        0.0,
+        0.3,
+        0.0
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        3.141592653589793
+      ]
+    },
+    "right": {
+      "translation_m": [
+        0.0,
+        -0.3,
+        0.0
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        3.141592653589793
+      ]
+    }
+  },
+  "initial_joints": {
+    "left_joint1": 0.0,
+    "left_joint2": 0.6,
+    "left_joint3": 0.0,
+    "left_joint4": 1.2,
+    "left_joint5": 0.0,
+    "left_joint6": 0.0,
+    "left_joint7": 0.0,
+    "left_gripper_joint1": 0.025,
+    "left_gripper_joint2": -0.025,
+    "right_joint1": 0.0,
+    "right_joint2": 0.6,
+    "right_joint3": 0.0,
+    "right_joint4": 1.2,
+    "right_joint5": 0.0,
+    "right_joint6": 0.0,
+    "right_joint7": 0.0,
+    "right_gripper_joint1": 0.025,
+    "right_gripper_joint2": -0.025
+  },
+  "column": {
+    "center_xy_m": [
+      -0.58,
+      0.0
+    ],
+    "width_depth_m": [
+      0.04,
+      0.04
+    ],
+    "boom": {
+      "height_above_optical_m": 0.04,
+      "width_m": 0.04,
+      "thickness_m": 0.03
+    }
+  },
+  "global_camera": {
+    "name": "global_rgbd",
+    "model": "D435i_nominal_geometry_ideal_rgbd",
+    "position_m": [
+      -0.08,
+      0.0,
+      1.5123860691000002
+    ],
+    "look_at_m": [
+      -0.08,
+      0.0,
+      0.7123860691
+    ],
+    "up": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "max_height_above_table_m": 0.8,
+    "height_interpretation": "user-confirmed optical center 0.80 m above tabletop; vertical downward view",
+    "resolution": [
+      848,
+      480
+    ],
+    "hfov_deg": 87.0,
+    "vfov_deg": 58.0,
+    "clipping_range_m": [
+      0.02,
+      10.0
+    ],
+    "housing_size_m": [
+      0.09,
+      0.025,
+      0.025
+    ],
+    "rgb": {
+      "resolution": [
+        848,
+        480
+      ],
+      "hfov_deg": 69.0,
+      "vfov_deg": 42.0
+    },
+    "calibration_status": "nominal ideal co-located RGB/depth optical centers; no measured stereo/RGB offsets, IMU, distortion or hardware noise",
+    "specification_reference": "https://www.realsenseai.com/compare-depth-cameras/"
+  },
+  "wrist_cameras": {
+    "model": "D405_nominal_geometry_ideal_rgbd",
+    "parent_link_suffix": "gripper_base",
+    "translation_m": [
+      0.06,
+      0.0,
+      0.04
+    ],
+    "look_at_m": [
+      0.0,
+      0.0,
+      0.18
+    ],
+    "up": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "resolution": [
+      848,
+      480
+    ],
+    "hfov_deg": 87.0,
+    "vfov_deg": 58.0,
+    "clipping_range_m": [
+      0.01,
+      10.0
+    ],
+    "nominal_working_range_m": [
+      0.07,
+      0.5
+    ],
+    "housing_size_m": [
+      0.042,
+      0.042,
+      0.023
+    ],
+    "mount_proxy_size_m": [
+      0.06,
+      0.012,
+      0.012
+    ],
+    "mount_proxy_translation_m": [
+      0.03,
+      0.0,
+      0.02
+    ],
+    "calibration_status": "unmeasured illustrative mount; proxy envelope is not a manufacturable STL",
+    "specification_reference": "https://www.realsenseai.com/compare-depth-cameras/"
+  },
+  "render": {
+    "warmup_frames": 12,
+    "rt_subframes": 8
+  },
+  "preview_camera": {
+    "position_m": [
+      1.45,
+      -2.0,
+      1.95
+    ],
+    "look_at_m": [
+      -0.12,
+      0.0,
+      1.05
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "resolution": [
+      1280,
+      960
+    ],
+    "hfov_deg": 68.0,
+    "vfov_deg": 55.0,
+    "clipping_range_m": [
+      0.02,
+      20.0
+    ],
+    "purpose": "spectator layout preview only; not a physical D435i/D405 sensor"
+  },
+  "preview_lighting": {
+    "dome_intensity": 1000.0,
+    "color": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "purpose": "preview-only neutral fill; original source lights remain unchanged"
+  }
+}
