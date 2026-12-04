@@ -1,0 +1,237 @@
+{
+  "source_run": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219",
+  "scope": "Closed native stir feedback; no simulation or motion. No mixing-quality measurement.",
+  "status": "analyzed",
+  "phases": [
+    {
+      "action_record_id": "tool_14fb3a687bac420c",
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/e7349f6862294bbdb1197f38e8ec0d4d.json",
+      "assignment_ref": "artifact://labutopia/assignments/9a8a251e74f2454db009455f651690ed",
+      "artifact_status": "succeeded",
+      "artifact_failure_code": null,
+      "requested_parameters": {
+        "depth_m": 0.04,
+        "direction": "ccw",
+        "duration_s": 4.0,
+        "radius_m": 0.009,
+        "turns": 2.0
+      },
+      "evaluation_profile": {
+        "max_sample_gap_s": 0.1,
+        "alignment_tolerance_m": 0.05,
+        "tilt_tolerance_rad": 0.1,
+        "maximum_tilt_rad": 1.5,
+        "stir_radius_m": 0.009,
+        "stir_duration_s": 4.0,
+        "stir_turns": 2.0,
+        "max_angular_step_rad": 0.5,
+        "radius_tolerance_m": 0.002,
+        "depth_tolerance_m": 0.005,
+        "container_radius_m": 0.05,
+        "container_depth_m": 0.08,
+        "stir_rim_height_m": 0.04
+      },
+      "compact_feedback": "stir-compact-07-e7349f6862294bbdb1197f38e8ec0d4d.json",
+      "raw_samples": 1412,
+      "increasing_timestamp_samples": 1411,
+      "bookkeeping_samples_excluded_from_ranges": 1,
+      "stage_ranges_and_validity": {
+        "transport": {
+          "sample_count": 599,
+          "first_timestamp_s": 193.16876007453538,
+          "last_timestamp_s": 203.13542726100422,
+          "feedback_valid": {
+            "true": 599,
+            "false": 0,
+            "missing": 0
+          },
+          "contact_load_valid": {
+            "true": 599,
+            "false": 0,
+            "missing": 0
+          },
+          "grasp_valid": {
+            "true": 599,
+            "false": 0,
+            "missing": 0
+          },
+          "radius_m": {
+            "count": 599,
+            "min": 0.007446854155773374,
+            "max": 0.16100631356620082
+          },
+          "depth_m": {
+            "count": 599,
+            "min": -0.17983871831559906,
+            "max": -0.03715777588281366
+          }
+        },
+        "insert": {
+          "sample_count": 229,
+          "first_timestamp_s": 203.15209392854013,
+          "last_timestamp_s": 206.95209412672557,
+          "feedback_valid": {
+            "true": 229,
+            "false": 0,
+            "missing": 0
+          },
+          "contact_load_valid": {
+            "true": 229,
+            "false": 0,
+            "missing": 0
+          },
+          "grasp_valid": {
+            "true": 229,
+            "false": 0,
+            "missing": 0
+          },
+          "radius_m": {
+            "count": 229,
+            "min": 0.008633987011924816,
+            "max": 0.009234822729566496
+          },
+          "depth_m": {
+            "count": 229,
+            "min": -0.17983538101718266,
+            "max": 0.04004265921147776
+          }
+        },
+        "process": {
+          "sample_count": 402,
+          "first_timestamp_s": 206.96876079426147,
+          "last_timestamp_s": 213.6520944761578,
+          "feedback_valid": {
+            "true": 402,
+            "false": 0,
+            "missing": 0
+          },
+          "contact_load_valid": {
+            "true": 402,
+            "false": 0,
+            "missing": 0
+          },
+          "grasp_valid": {
+            "true": 402,
+            "false": 0,
+            "missing": 0
+          },
+          "radius_m": {
+            "count": 402,
+            "min": 0.008804352240138346,
+            "max": 0.009389981925462441
+          },
+          "depth_m": {
+            "count": 402,
+            "min": 0.03999331316314281,
+            "max": 0.04004844797224216
+          }
+        },
+        "exit": {
+          "sample_count": 181,
+          "first_timestamp_s": 213.6687611436937,
+          "last_timestamp_s": 216.6687613001559,
+          "feedback_valid": {
+            "true": 181,
+            "false": 0,
+            "missing": 0
+          },
+          "contact_load_valid": {
+            "true": 181,
+            "false": 0,
+            "missing": 0
+          },
+          "grasp_valid": {
+            "true": 181,
+            "false": 0,
+            "missing": 0
+          },
+          "radius_m": {
+            "count": 181,
+            "min": 0.00626437164355691,
+            "max": 0.009058694691771368
+          },
+          "depth_m": {
+            "count": 181,
+            "min": -0.1799710210928661,
+            "max": 0.0400505938169784
+          }
+        }
+      },
+      "recomputed": {
+        "in_container_turns": 2.236136091292372,
+        "in_container_duration_s": 5.8666669726371765,
+        "longest_directional_turns": 2.236136091292372,
+        "valid_sample_count": 486,
+        "process_completed": true,
+        "result_meaning": "motion_goal_reached",
+        "mixing_quality": "unmeasured",
+        "homogeneous": false
+      },
+      "artifact_measurements": {
+        "return_error_m": 0.31077998167012705,
+        "return_rotation_error_rad": 0.000605153089143846,
+        "full_return_rotation_error_rad": 0.007968888068418386,
+        "final_tcp_position_error_m": 6.519950171019294e-06,
+        "final_tcp_rotation_error_rad": 2.2971000857705844e-05,
+        "final_tool_tip_error_m": 5.265854739134844e-05,
+        "final_tool_axis_error_rad": 0.0005314708378518179,
+        "in_container_turns": 2.236136091292372,
+        "in_container_duration_s": 5.8666669726371765,
+        "longest_directional_turns": 2.236136091292372,
+        "valid_sample_count": 486,
+        "process_completed": true,
+        "result_meaning": "motion_goal_reached",
+        "mixing_quality": "unmeasured",
+        "homogeneous": false
+      },
+      "comparison": {
+        "in_container_turns": {
+          "recomputed": 2.236136091292372,
+          "artifact": 2.236136091292372,
+          "matches": true
+        },
+        "in_container_duration_s": {
+          "recomputed": 5.8666669726371765,
+          "artifact": 5.8666669726371765,
+          "matches": true
+        },
+        "longest_directional_turns": {
+          "recomputed": 2.236136091292372,
+          "artifact": 2.236136091292372,
+          "matches": true
+        },
+        "valid_sample_count": {
+          "recomputed": 486,
+          "artifact": 486,
+          "matches": true
+        },
+        "process_completed": {
+          "recomputed": true,
+          "artifact": true,
+          "matches": true
+        },
+        "result_meaning": {
+          "recomputed": "motion_goal_reached",
+          "artifact": "motion_goal_reached",
+          "matches": true
+        },
+        "mixing_quality": {
+          "recomputed": "unmeasured",
+          "artifact": "unmeasured",
+          "matches": true
+        },
+        "homogeneous": {
+          "recomputed": false,
+          "artifact": false,
+          "matches": true
+        }
+      },
+      "all_evaluator_fields_match": true,
+      "identity_mismatch_fields": []
+    }
+  ],
+  "issues": []
+}

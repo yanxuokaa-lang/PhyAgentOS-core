@@ -1,0 +1,254 @@
+{
+  "execution_timeout_s": 3600,
+  "execution_timeout_scope": "Existing Coordinator Action reconciliation budget per composite subtask; no whole-host timer",
+  "max_agent_provider_retries": 12,
+  "agent_provider_retry_delay_s": 15.0,
+  "max_replans_per_episode": 4,
+  "simulation_execute_phase_request_timeout_s": 2700,
+  "pythonpath": "/home/yanxu/PhyAgentOS-forge:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/robotwin20/src:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/scene-understanding-http/src:/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/isaacsim_lab/src:/home/yanxu/PhyAgentOS-forge/examples/forge-skills/pick-place-workflow/src",
+  "seed": "Not applicable: no new seed specified. Existing simulator/provider behavior and LLM planning variation remain.",
+  "checkpoint": "Not applicable: no training or learned-policy checkpoint is introduced.",
+  "dataset": "Not applicable: existing LabUtopia scene assets; no new dataset or liquid dynamics.",
+  "environment_drift": "Reuse the installed Isaac/Lula runtime and configured provider. Require fresh observations and preparation for this run; copy no prior task state.",
+  "lifecycle_owner": "Existing AgentLoop/Runtime/Coordinator own preparation, dependencies, cancellation, possession, settlement and recovery.",
+  "scene_change": {
+    "rack_and_rod_translation_world_m": [
+      -0.15,
+      0,
+      0
+    ],
+    "sideways_translation_m": 0,
+    "constraint": "Rack and rod remain behind BEAKER; preserve the previously approved layout.",
+    "fresh_observations_required": true
+  },
+  "physics_motion_camera_policy": "Copy all physics, motion, collision/contact, process and global/wrist camera parameters unchanged; video_overlay=false.",
+  "planned_metrics": [
+    "terminal-summary.json",
+    "phase-evidence.json",
+    "phase-motion-measurements.json",
+    "stir-analysis.json",
+    "live-video-manifest.json"
+  ],
+  "postprocess_helpers": [
+    "compile_live_video.py",
+    "extract_terminal_evidence.py",
+    "analyze_stir_feedback.py",
+    "measure_phase_motion.py",
+    "postprocess.py",
+    "measure_video_cadence.py"
+  ],
+  "postprocess_dependencies": {
+    "copied_local_module": {
+      "analyze_stir_feedback.py": [
+        "measure_phase_motion.py"
+      ]
+    },
+    "repository_modules_from_recorded_pythonpath": [
+      "isaacsim_lab.profile",
+      "pick_place_workflow.cycle_protocol"
+    ],
+    "python_packages": [
+      "numpy"
+    ],
+    "external_executables": {
+      "ffmpeg": "/usr/bin/ffmpeg",
+      "ffprobe": "/usr/bin/ffprobe"
+    },
+    "export_source": "/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/isaacsim_lab/scripts/compile_live_video.py"
+  },
+  "version": "v18.3.7",
+  "task_mode": "r05-r03-stir",
+  "task_description": "R05、R03依次倾倒并原位归位，GLASS_ROD在BEAKER搅拌并归架。",
+  "semantic_subtasks": [
+    {
+      "subtask_id": "pour_r05",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R05"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R05向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "pour_r03",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R03"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r05"
+      ],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R03向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "stir_glass_rod",
+      "operation": "stir",
+      "source_category": "stir_tool",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "GLASS_ROD"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r03"
+      ],
+      "parameters": {
+        "radius_m": 0.009,
+        "depth_m": 0.04,
+        "turns": 2.0,
+        "duration_s": 4.0,
+        "direction": "ccw"
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "GLASS_ROD在BEAKER完成搅拌后回到原架位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    }
+  ],
+  "stir_parameters": {
+    "radius_m": 0.009,
+    "depth_m": 0.04,
+    "turns": 2.0,
+    "duration_s": 4.0,
+    "direction": "ccw"
+  },
+  "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219",
+  "branch": "feature/planning-loop",
+  "git_commit": "a4185eb07c82f043b62aa7ed2f72b68f590ae691",
+  "created_at": "2026-12-02T20:42:19.368942+08:00",
+  "status": "prepared",
+  "previous_run_reference": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133",
+  "input_files": [
+    "launch.py",
+    "host_with_replay_timeout.py",
+    "command.json",
+    "task-instruction.txt",
+    "profile.json",
+    "compile_live_video.py",
+    "extract_terminal_evidence.py",
+    "analyze_stir_feedback.py",
+    "measure_phase_motion.py",
+    "labutopia-oracle-perception.json",
+    "labutopia-ridgebase-elevated.usda",
+    "labutopia-ridgebase-stir-motion.json",
+    "labutopia-ridgebase-stir-physics.json",
+    "labutopia-ridgebase-stir-robot.usda",
+    "labutopia-ridgebase-stir-scene.usda",
+    "labutopia-ridgebase-stir-station.yaml",
+    "labutopia-simulator-truth.json",
+    "supervisor.py",
+    "postprocess.py",
+    "measure_video_cadence.py"
+  ],
+  "input_paths": {
+    "launch.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/launch.py",
+    "host_with_replay_timeout.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/host_with_replay_timeout.py",
+    "command.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/command.json",
+    "task-instruction.txt": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/task-instruction.txt",
+    "profile.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/profile.json",
+    "compile_live_video.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compile_live_video.py",
+    "extract_terminal_evidence.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/extract_terminal_evidence.py",
+    "analyze_stir_feedback.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/analyze_stir_feedback.py",
+    "measure_phase_motion.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_phase_motion.py",
+    "labutopia-oracle-perception.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-oracle-perception.json",
+    "labutopia-ridgebase-elevated.usda": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-elevated.usda",
+    "labutopia-ridgebase-stir-motion.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-stir-motion.json",
+    "labutopia-ridgebase-stir-physics.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-stir-physics.json",
+    "labutopia-ridgebase-stir-robot.usda": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-stir-robot.usda",
+    "labutopia-ridgebase-stir-scene.usda": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-stir-scene.usda",
+    "labutopia-ridgebase-stir-station.yaml": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-ridgebase-stir-station.yaml",
+    "labutopia-simulator-truth.json": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/labutopia-simulator-truth.json",
+    "supervisor.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/supervisor.py",
+    "postprocess.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/postprocess.py",
+    "measure_video_cadence.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_video_cadence.py",
+    "compare_stir_travel.py": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compare_stir_travel.py"
+  },
+  "instruction_file": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/task-instruction.txt",
+  "task_source_file": "/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/isaacsim_lab/configs/labutopia-r05-r03-stir-task.txt",
+  "command_file": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/command.json",
+  "source_provenance": "Working tree at launch, including extraction retiming and upstream observation binding. source-changes.diff includes adapters and workflow.",
+  "source_refresh_policy": "Record the selected source revision and scoped changes at launch.",
+  "offline_validation": {
+    "status": "pending"
+  },
+  "scope": "One native AgentLoop task in the 15 cm no-liquid scene. Record every physical attempt, including naturally occurring failures and recovery.",
+  "planned_video": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/R05_R03_玻璃棒搅拌_全局与腕部.mp4",
+  "launch_command": "/home/yanxu/PhyAgentOS-forge/.venv/bin/python /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/launch.py",
+  "planned_postprocess_commands": [
+    "/home/yanxu/PhyAgentOS-forge/.venv/bin/python /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/extract_terminal_evidence.py",
+    "/home/yanxu/PhyAgentOS-forge/.venv/bin/python /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_phase_motion.py --source /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219 --output /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/phase-motion-measurements.json",
+    "/home/yanxu/PhyAgentOS-forge/.venv/bin/python /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/analyze_stir_feedback.py",
+    "/home/yanxu/PhyAgentOS-forge/.venv/bin/python /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compile_live_video.py"
+  ],
+  "run_id": "v18.3.7-r05-r03-stir-15cm-204219",
+  "supervisor_file": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/supervisor.py",
+  "supervisor_command": "/home/yanxu/PhyAgentOS-forge/.venv/bin/python -u /home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/supervisor.py",
+  "detached_launch_instruction": "The lead alone starts supervisor.py once with subprocess.Popen(..., start_new_session=True, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL) and returns immediately. No native process has been launched for this prepared directory.",
+  "postprocess_command": [
+    "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+    "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/postprocess.py"
+  ],
+  "helper_reference": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659",
+  "host_pid": 751924,
+  "creation_attempt": 1,
+  "started_at": "2026-12-02T21:01:43.714099+08:00"
+}

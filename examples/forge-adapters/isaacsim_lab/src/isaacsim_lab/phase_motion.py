@@ -278,7 +278,8 @@ def smooth_joint_segment(start, goal, dt, velocity_limit, acceleration_limit):
         yield np.asarray(start) + progress * delta
 
 
-def continuous_joint_path(points, dt, duration, velocity_limit, acceleration_limit, *, ease_endpoints=False):
+def continuous_joint_path(points, dt, duration, velocity_limit, acceleration_limit, *,
+                          ease_endpoints=False, return_next_knot=False):
     """Sample a C2 path with rest endpoints and analytic timing bounds."""
     points = np.asarray(points, dtype=float)
     knots = np.linspace(0., 1., len(points))
@@ -300,7 +301,11 @@ def continuous_joint_path(points, dt, duration, velocity_limit, acceleration_lim
     progress = np.linspace(0., 1., frames + 1)[1:]
     if ease_endpoints:
         progress = progress**3 * (10 - 15 * progress + 6 * progress**2)
-    return spline(progress)
+    samples = spline(progress)
+    if return_next_knot:
+        # Indices into the geometric goals (the start pose is not a goal).
+        return samples, np.searchsorted(knots[1:], progress, side="right")
+    return samples
 
 
 def continued_joint_path(points, history, dt, velocity_limit, acceleration_limit, max_frames,
@@ -1157,6 +1162,11 @@ class IsaacPhaseMotion:
         """Transport the captured visual frame using explicit physics feedback."""
         return self.body_pose(path) @ self.body_from_observed[path]
 
+    @cached_property
+    def _recovery_return_sites(self):
+        """Original rigid-body placement goals for interrupted acquisitions in this scene."""
+        return {}
+
     def bind_observed_model(self, source, target, context, previous):
         from .visual_perception import LabArtifactStore
 
@@ -1561,7 +1571,7 @@ class IsaacPhaseMotion:
         model_pose, relation = self.bind_observed_model(source, target, arguments["observation_model"], previous)
         tcp, body = self.tcp(), self.observed_pose(source)
         tcp_from_object = np.linalg.inv(tcp) @ body
-        original_return = previous.get("original_return_pose", model_pose.tolist())
+        original_return = previous.get("placement_return_pose", previous.get("original_return_pose", model_pose.tolist()))
         destination = target.get("destination_prim_path")
         destination_pose = self.body_pose(destination) if destination else None
         waypoints = []
@@ -1995,6 +2005,16 @@ class IsaacPhaseMotion:
                      observed_model_pose=model_pose.tolist(), body_from_observed=relation.tolist(),
                      tcp_from_object=tcp_from_object.tolist(), source_path=source, target=target,
                      start_destination_pose=destination_pose.tolist() if destination_pose is not None else None)
+        if operation == "acquire":
+            site = self._recovery_return_sites.get((arguments.get("intent", {}).get("task_id"), source))
+            if site is not None:
+                # Candidate, support and lift all use the fresh visual frame at
+                # the landing. Only the later place target refers to the original
+                # site's rigid-body pose, expressed in this capture's model frame.
+                route["placement_return_pose"] = (site["body_pose"] @ relation).tolist()
+                route["return_site_feedback_ref"] = site["feedback_ref"]
+        elif "return_site_feedback_ref" in previous:
+            route["return_site_feedback_ref"] = previous["return_site_feedback_ref"]
         if aperture_check is not None:
             route["gripper_aperture_check"] = aperture_check
         if operation == "acquire" and self.config.get("acquire_timing") == "stage_continuous":
@@ -2039,20 +2059,24 @@ class IsaacPhaseMotion:
             if pending:
                 yield pending
 
+        next_group_start = 0
         for points in groups():
             stage = points[0]["stage"]
+            group_start = next_group_start
+            next_group_start += len(points)
             if stage in {"open", "close", "release"}:
                 timed.extend(points)
                 previous = np.asarray(points[-1]["joints"])
                 continue
-            samples = continuous_joint_path(
+            samples, next_knots = continuous_joint_path(
                 [previous, *[point["joints"] for point in points]], self.dt, 0.,
-                self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"], ease_endpoints=True)
+                self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"],
+                ease_endpoints=True, return_next_knot=True)
             if len(timed) + len(samples) > self.config["max_execution_steps"]:
                 raise PhaseMotionError("execution_bound_reached", "retimed phase exceeds step budget")
             if not np.isfinite(samples).all() or np.any(samples < self.limits[:, 0]) or np.any(samples > self.limits[:, 1]):
                 raise PhaseMotionError("joint_limit_violation", f"retimed {stage} exceeds joint limits")
-            for joints in samples:
+            for joints, next_knot in zip(samples, next_knots, strict=True):
                 count = max(1, math.ceil(float(np.max(np.abs(joints - previous))) / self.config["joint_step_rad"]))
                 for checked in np.linspace(previous, joints, count + 1)[1:]:
                     tcp = self.tcp(checked)
@@ -2065,6 +2089,8 @@ class IsaacPhaseMotion:
                                      released_pose=supported if stage in {"release", "retreat"} else None,
                                      held_fingers=points[0]["attached"] and route.get("operation") != "acquire")
                 timed.append({**points[0], "joints": joints.tolist(), "hold_s": 0., "continuous": True})
+                if stage == "lift" and route.get("operation") == "acquire":
+                    timed[-1]["next_geometric_step"] = group_start + int(next_knot)
                 previous = joints
             timed[-1]["hold_s"] = sum(point["hold_s"] for point in points)
         route["execution_steps"] = timed
@@ -2164,7 +2190,7 @@ class IsaacPhaseMotion:
                     goal, success = local_tool_inverse_kinematics(
                         self.tcp, sample @ tcp_from_object, tcp_from_object, tool_frame,
                         joints, self.limits, self.config["position_tolerance_m"],
-                        **({"joint_regularization": .05} if operation == "stir" and stage == "process" else {}))
+                        **({"joint_regularization": .05} if operation == "stir" else {}))
                     tool_delta = joint_delta(joints, goal)
                     if success and tool_delta > maximum_delta:
                         raise PhaseMotionError(
@@ -2207,7 +2233,7 @@ class IsaacPhaseMotion:
                 steps.append({"joints": goal.tolist(), "stage": stage, "hold_s": 0.,
                               "allow_contact": contact, "attached": attached, "support_contact": bool(support_contact),
                               **({"rotation_segment": bool(rotation_segment)} if operation == "pour" else {})})
-                if operation == "stir" and stage == "process":
+                if operation == "stir" and stage in {"insert", "process", "exit"}:
                     steps[-1]["target_tcp"] = sample.tolist()
                 joints = goal
             steps[-1]["hold_s"] += hold_s
@@ -2545,26 +2571,26 @@ class IsaacPhaseMotion:
         return result
 
     def _stir_execution_points(self, route, evidence_refs):
-        """Stream transport without intermediate stops; rebind after insertion."""
+        """Rebind tool stages to the measured grip and stream each continuous movement."""
         source, tool = route["source_path"], route["target"]["tool_frame"]
         nominal_relation = np.asarray(route["tcp_from_object"])
         for stage, group in groupby(route["steps"], key=lambda point: point["stage"]):
             points = list(group)
             if stage == "transport":
                 tracking = {"start_joints": self.joints(), "steps": points}
-            elif stage == "process":
+            elif stage in {"insert", "process", "exit"}:
                 relation = np.linalg.inv(self.tcp()) @ self.observed_pose(source)
                 targets = []
                 for point in points:
-                    # Preserve the planned circle across the new measured attachment.
+                    # Preserve the planned tip and axis across the new measured attachment.
                     # Older saved routes contain only qualified joint targets.
                     tcp = (np.asarray(point["target_tcp"]) if "target_tcp" in point
                            else self.tcp(np.asarray(point["joints"])))
                     targets.append((measured_feature_target(tcp, nominal_relation, relation, tool),
-                                    point["hold_s"], "process"))
+                                    point["hold_s"], stage))
                 tracking = self.qualify(targets, source, relation, "stir", np.asarray(route["original_return_pose"]), tool_frame=tool)
                 evidence_refs.append(self._artifact("readiness", {
-                    "kind": "measured_stir_tracking", "scene_revision": route["scene_revision"],
+                    "kind": "measured_stir_tracking", "stage": stage, "scene_revision": route["scene_revision"],
                     "source_path": source, "target": route["target"],
                     "captured_at": datetime.now(timezone.utc).isoformat(),
                     "tcp_from_object": relation.tolist(), "route": tracking}))
@@ -2574,7 +2600,13 @@ class IsaacPhaseMotion:
             knots = [tracking["start_joints"], *[point["joints"] for point in tracking["steps"]]]
             holds = [point["hold_s"] for point in tracking["steps"]]
             limits = self.config["joint_velocity_rad_s"], self.config["joint_acceleration_rad_s2"]
-            if stage == "process" and len(knots) > 2:
+            settle = 0.
+            if stage in {"insert", "exit"}:
+                # Here hold_s is a physical settle after arriving. Circle hold_s
+                # instead specifies traversal time for the angular increments.
+                settle = holds[-1]
+                samples = continuous_joint_path(knots, self.dt, 0., *limits, ease_endpoints=True)
+            elif stage == "process" and len(knots) > 2:
                 # Insertion drift makes the first correction independent of the circle spacing.
                 # Join two rest-to-rest segments so its acceleration does not slow every turn.
                 entry = continuous_joint_path(knots[:2], self.dt, holds[0], *limits)
@@ -2586,8 +2618,9 @@ class IsaacPhaseMotion:
                 raise PhaseMotionError("execution_bound_reached", f"continuous {stage} exceeds the execution step budget")
             if np.any(samples < self.limits[:, 0]) or np.any(samples > self.limits[:, 1]):
                 raise PhaseMotionError("joint_limit_violation", "continuous interpolation exceeds a joint limit")
-            for joints in samples:
-                yield {**tracking["steps"][0], "joints": joints.tolist(), "hold_s": 0., "continuous": True}
+            for index, joints in enumerate(samples):
+                yield {**tracking["steps"][0], "joints": joints.tolist(),
+                       "hold_s": settle if index == len(samples) - 1 else 0., "continuous": True}
 
     def _pour_corrected_joints(self, start, planned, target_body, relation, tool, stage):
         target = target_body @ np.linalg.inv(relation)
@@ -2906,10 +2939,11 @@ class IsaacPhaseMotion:
         recovery_target = initial_arm if at_home else route_start
 
         tolerance = self.config["placement_tolerance_m"]
+        support_reference = original
 
         def measure_support(pose):
-            position_error = float(np.linalg.norm(pose[:3, 3] - original[:3, 3]))
-            rotation_error = grasp_pose_errors(original, pose, axial_symmetry)[1]
+            position_error = float(np.linalg.norm(pose[:3, 3] - support_reference[:3, 3]))
+            rotation_error = grasp_pose_errors(support_reference, pose, axial_symmetry)[1]
             supported = (
                 position_error <= tolerance
                 and rotation_error <= self.config["grasp_rotation_tolerance_rad"]
@@ -2918,10 +2952,10 @@ class IsaacPhaseMotion:
             return supported, position_error, rotation_error
 
         def in_support_band(pose):
-            return support_contact_allowed("lift", pose, original, tolerance)
+            return support_contact_allowed("lift", pose, support_reference, tolerance)
 
         def seated_on_support(pose):
-            return in_support_band(pose) and abs(pose[2, 3] - original[2, 3]) <= .0005
+            return in_support_band(pose) and abs(pose[2, 3] - support_reference[2, 3]) <= .0005
 
         def safe_to_open(pose):
             return contact_window.current_unloaded(require_clear=True, whole_interval=False) or (
@@ -2991,12 +3025,50 @@ class IsaacPhaseMotion:
         supported, _, _ = measure_support(physical_body)
         can_open = not held and supported and safe_to_open(physical_body)
         require_supported_opening = False
+        displaced_landing = False
+        settle_steps = math.ceil(self.config.get("settle_s", 0.) / self.dt)
+
+        if (failure == "physical_grasp_lost" and not held and not supported
+                and contact_window.has_current_feedback() and not contact_window.valid()):
+            # A falling body may still be in flight at the stop. Keep the arm
+            # and fingers fixed, and bind a new resting pose only after a full
+            # settling interval on a measured support with clear fingers.
+            support_reader = self._acquire_support_reader(source)
+            if support_reader is not None:
+                hold_arm = self.joints().copy()
+                hold_fingers = np.asarray(self.robot.get_joint_positions())[finger_indices].copy()
+                stable_frames = 0
+                landing_start = physical_body
+                for _ in range(2 * settle_steps):
+                    touching_source = not contact_window.current_unloaded(require_clear=True, whole_interval=False)
+                    held, pose, evidence = command(
+                        hold_arm, hold_fingers, "recovery_landing", touching_source, measure_support_load=True,
+                    )
+                    if held or contact_window.valid() or not contact_window.has_current_feedback(after=contact_window.start):
+                        break
+                    # Rotation about gravity can change on the table. A tipped or
+                    # moving vessel needs separate investigation before regrasp.
+                    upright = float(original[2, :3] @ pose[2, :3])
+                    if (not contact_window.current_unloaded(require_clear=True) or not support_bears_weight(evidence)
+                            or upright < math.cos(self.config["grasp_rotation_tolerance_rad"])
+                            or not np.linalg.norm(self.body(source).get_linear_velocity()) <= .03):
+                        stable_frames = 0
+                        continue
+                    if (stable_frames == 0 or np.linalg.norm(pose[:3, 3] - landing_start[:3, 3])
+                            > self.config["position_tolerance_m"]
+                            or grasp_pose_errors(landing_start, pose)[1] > self.config["grasp_rotation_tolerance_rad"]):
+                        landing_start = pose.copy()
+                        stable_frames = 0
+                    stable_frames += 1
+                    if stable_frames >= settle_steps:
+                        support_reference = pose.copy()
+                        displaced_landing = can_open = True
+                        break
 
         if (not can_open and failure == "physical_grasp_lost" and not held and supported
                 and in_support_band(physical_body) and contact_window.has_current_feedback()):
             hold_arm = self.joints()
             hold_fingers = np.asarray(self.robot.get_joint_positions())[finger_indices]
-            settle_steps = math.ceil(self.config.get("settle_s", 0.) / self.dt)
             for index in range(settle_steps):
                 if index == settle_steps - 1 and contact_window.has_unilateral_load():
                     support_reader = self._acquire_support_reader(source)
@@ -3030,9 +3102,13 @@ class IsaacPhaseMotion:
             self.config.get("finger_acceleration_m_s2", .15),
         ):
             held, physical_body, evidence = command(
-                opening_arm, fingers, "recovery_open", True,
-                measure_support_load=require_supported_opening,
+                opening_arm, fingers, "recovery_open", not displaced_landing,
+                measure_support_load=require_supported_opening or displaced_landing,
             )
+            if displaced_landing and (held or not measure_support(physical_body)[0]
+                    or not contact_window.has_current_feedback(after=contact_window.start)
+                    or not contact_window.current_unloaded(require_clear=True) or not support_bears_weight(evidence)):
+                raise PhaseMotionError("acquire_recovery_support_lost", "displaced body moved or lost support while opening")
             if require_supported_opening:
                 supported, _, _ = measure_support(physical_body)
                 unloaded = safe_to_open(physical_body)
@@ -3053,7 +3129,7 @@ class IsaacPhaseMotion:
             supported, position_error, rotation_error = measure_support(physical_body)
             open_gripper = np.min(np.asarray(self.robot.get_joint_positions())[finger_indices]) >= .035
             if (held or not supported or not open_gripper
-                    or not support_contact_allowed("lift", physical_body, original, tolerance)
+                    or not in_support_band(physical_body)
                     or not contact_window.current_unloaded(require_clear=True)
                     or (require_support_load and not (
                         seated_on_support(physical_body)
@@ -3066,17 +3142,19 @@ class IsaacPhaseMotion:
                 )
             return position_error, rotation_error
 
-        verify_empty("recovery_open_check", require_support_load=require_supported_opening)
+        verify_empty("recovery_open_check", require_support_load=require_supported_opening or displaced_landing)
 
         current = self.joints()
         for point in reversed(executed_path):
             goal = np.asarray(point["joints"], dtype=float)
             if np.max(np.abs(current - goal)) <= 1e-9:
                 continue
-            command(goal, initial_gripper, "recovery_retreat", bool(point["allow_contact"]))
+            command(goal, initial_gripper, "recovery_retreat", bool(point["allow_contact"]) and not displaced_landing)
+            if displaced_landing:
+                verify_empty("recovery_retreat_check", require_support_load=True)
             current = goal
 
-        final_return_error, final_rotation_error = verify_empty("recovery_complete")
+        final_return_error, final_rotation_error = verify_empty("recovery_complete", require_support_load=displaced_landing)
         endpoint_error = float(np.max(np.abs(self.joints() - recovery_target)))
         if not math.isfinite(endpoint_error) or endpoint_error > joint_tolerance:
             raise PhaseMotionError(
@@ -3093,6 +3171,7 @@ class IsaacPhaseMotion:
             "return_error_m": final_return_error,
             "return_rotation_error_rad": final_rotation_error,
             "endpoint_joint_error_rad": endpoint_error,
+            **({"landing_pose": support_reference.tolist()} if displaced_landing else {}),
         }
 
     def _requalify_acquire_extraction(self, points, source, nominal_relation, relation, supported, tool):
@@ -3360,7 +3439,10 @@ class IsaacPhaseMotion:
                         if not contacts():
                             raise PhaseMotionError(
                                 "physical_grasp_lost", "fresh bilateral contact required for extraction correction")
-                        remaining = list(chain((point,), points))
+                        # Rebind the immediate correction and the outstanding geometric
+                        # knots. Control frames already have an eased time law; fitting
+                        # another spline through them amplifies IK error and timing.
+                        remaining = [point, *tracking["steps"][point["next_geometric_step"]:]]
                         tracking = self._requalify_acquire_extraction(
                             remaining, source, acquire_extraction_relation, relation, supported_pose, tool)
                         tracking_refs.append(self._artifact("readiness", {
@@ -3449,10 +3531,16 @@ class IsaacPhaseMotion:
                     support_contact = support_contact_allowed(stage, self.tcp(commanded_joints) @ measured_relation,
                                                               supported_pose, self.config["placement_tolerance_m"])
                     measured_start = self.joints()
+                    swept_stir = track_stir and point.get("continuous")
                     sweep_count = (max(1, math.ceil(float(np.max(np.abs(commanded_joints - measured_start)))
                                                    / self.config["joint_step_rad"]))
-                                   if point.get("measured_pour_segment") else 1)
+                                   if swept_stir or point.get("measured_pour_segment") else 1)
                     for checked in np.linspace(measured_start, commanded_joints, sweep_count + 1)[1:]:
+                        if swept_stir:
+                            position = self.tcp(checked)[:3, 3]
+                            if (np.any(position < self.config["workspace_min_m"])
+                                    or np.any(position > self.config["workspace_max_m"])):
+                                raise PhaseMotionError("workspace_violation", f"continuous {stage} leaves workspace")
                         self._collisions(checked, source, point["allow_contact"],
                                          point["attached"], measured_relation, support_contact, held_fingers=point["attached"])
                     changed = True
@@ -3692,6 +3780,15 @@ class IsaacPhaseMotion:
             open_gripper = bool(np.min(np.asarray(self.robot.get_joint_positions())[finger_indices]) >= .035)
             supported = (return_error <= self.config["placement_tolerance_m"] and return_rotation_error <= self.config["grasp_rotation_tolerance_rad"]
                          and float(np.linalg.norm(self.body(source).get_linear_velocity())) <= .03)
+            landing_pose = recovery.get("landing_pose") if recovery is not None else None
+            if landing_pose is not None:
+                # Recovery just verified this loaded support at the current
+                # physics time. Keep the original-site error as separate evidence.
+                landing = np.asarray(landing_pose)
+                supported = (np.linalg.norm(physical_body[:3, 3] - landing[:3, 3]) <= self.config["placement_tolerance_m"]
+                             and grasp_pose_errors(landing, physical_body, axial_symmetry)[1] <= self.config["grasp_rotation_tolerance_rad"]
+                             and np.linalg.norm(self.body(source).get_linear_velocity()) <= .03)
+                supported = bool(supported)
             possession = "holding" if carried else "empty" if supported and open_gripper else "uncertain"
             known = possession != "uncertain"
             measurements = {"return_error_m": return_error, "return_rotation_error_rad": return_rotation_error,
@@ -3737,10 +3834,22 @@ class IsaacPhaseMotion:
                                       **({"recovery_endpoint": recovery["endpoint"],
                                           "recovery_start_evidence": qualified_recovery_start}
                                          if recovery is not None else {}),
+                                      **({"recovery_landing_pose": landing_pose} if landing_pose is not None else {}),
                                       **({"terminal_exit_correction": terminal_exit_correction}
                                          if terminal_exit_correction is not None else {}),
                                       "returned_to_safe_pose": returned_to_safe_pose,
                                       "observation_ready": observation_ready})
+            task_id = arguments.get("intent", {}).get("task_id")
+            if task_id is not None:
+                site_key = (task_id, source)
+                if safely_recovered:
+                    placement = np.asarray(route.get("placement_return_pose", route["original_return_pose"]))
+                    self._recovery_return_sites.setdefault(site_key, {
+                        "body_pose": placement @ np.linalg.inv(self.body_from_observed[source]),
+                        "feedback_ref": reference,
+                    })
+                elif operation == "place" and completed:
+                    self._recovery_return_sites.pop(site_key, None)
             return {"status": status if known else "unknown", "outcome_known": known,
                     "entity_ref": arguments["entity_ref"], "destination_ref": arguments.get("destination_ref"),
                     "world_change_started": changed, "operation_completed": completed and known,

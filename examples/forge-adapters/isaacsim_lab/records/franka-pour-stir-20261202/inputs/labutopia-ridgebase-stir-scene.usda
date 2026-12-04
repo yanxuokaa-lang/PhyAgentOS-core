@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+    subLayers = [@/home/yanxu/PhyAgentOS-forge/examples/forge-adapters/isaacsim_lab/configs/labutopia-ridgebase-scene.usda@]
+)
+
+over "World"
+{
+    over "TubeRack"
+    {
+        double3 xformOp:translate = (0.07295000000000001, 4.373317788497353, -0.04597087026563729)
+    }
+    over "OperationArea"
+    {
+        over "GlassRod"
+        {
+            double3 xformOp:translate = (0.07454531858469671, 4.4459205426257995, 0.17418194232682904)
+            custom double2 lab:storage_slot_center_xy = (0.06125000000000003, -0.07928)
+        }
+    }
+}

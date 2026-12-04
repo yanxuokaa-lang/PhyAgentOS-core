@@ -1,0 +1,859 @@
+{
+  "task_id": "task_db3462dd73444a09",
+  "records": [
+    {
+      "record_id": "tool_6fd40087fdf64bb5",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05.process_features",
+      "tool_id": "manipulation.process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:03:03.460325Z",
+      "updated_at": "2026-12-02T13:03:03.537182Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "candidate_set_ref": "process-feature-set://6090a8da20de4fec876bd0a0cf0b12ce",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_98244781fceb4503",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05.prepare_process_features",
+      "tool_id": "manipulation.prepare_process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:03:28.616504Z",
+      "updated_at": "2026-12-02T13:03:28.700848Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "candidate_set_ref": "process-feature-set://6090a8da20de4fec876bd0a0cf0b12ce",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_dd9d4beba0c54d53",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05.grasp_task_affordances",
+      "tool_id": "manipulation.grasp_task_affordances",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:03:44.767649Z",
+      "updated_at": "2026-12-02T13:04:03.604869Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://0aac3d0d44d84f54bca98541741e5dd3",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_1ad072fe2c2d4232",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05.prepare_grasp_task_affordance",
+      "tool_id": "manipulation.prepare_grasp_task_affordance",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:05:46.129152Z",
+      "updated_at": "2026-12-02T13:05:46.213315Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://0aac3d0d44d84f54bca98541741e5dd3",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_ae26d1329a5f46d4",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05",
+      "tool_id": "manipulation.execute_subtask",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:06:03.485409Z",
+      "updated_at": "2026-12-02T13:33:23.947066Z",
+      "response_status": "succeeded",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/ebf6231ec04f4c56935cdec48b7b6cbc.json"
+      },
+      "response_identity": {
+        "observation_ref": null,
+        "scene_revision": null,
+        "frame_id": null,
+        "calibration_ref": null
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_37bd382e306c43be",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r03.process_features",
+      "tool_id": "manipulation.process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:33:26.675375Z",
+      "updated_at": "2026-12-02T13:33:26.762355Z",
+      "response_status": "stale",
+      "error": "process feature capture differs from the current scene revision",
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/6d9387cc2b53450cacd24d437567ec81.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:0",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/6d9387cc2b53450cacd24d437567ec81.json"
+      },
+      "candidate_set_ref": "process-feature-set://unavailable",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_925f1314643d4496",
+      "revision_id": "revision_2ea88f88fd114a49",
+      "node_id": "recovery_scene_refresh_revision_3325c1be40304663",
+      "tool_id": "scene.observe",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:33:30.246912Z",
+      "updated_at": "2026-12-02T13:33:32.563734Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": null,
+        "scene_revision": null,
+        "frame_id": null,
+        "calibration_ref": null
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_30458ea51d2340ee",
+      "revision_id": "revision_7fcc47ba70714dd7",
+      "node_id": "pour_r03.discover.scene.understand",
+      "tool_id": "scene.understand",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:33:36.716257Z",
+      "updated_at": "2026-12-02T13:33:36.889095Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_7cad6b3f8f6346f9",
+      "revision_id": "revision_df3cb78205194065",
+      "node_id": "pour_r03.discover.grasp.propose",
+      "tool_id": "grasp.propose",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:33:54.716243Z",
+      "updated_at": "2026-12-02T13:33:54.811488Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": "candidate-set://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_df99d2bc08a041bf",
+      "revision_id": "revision_9fd4a613d4544aed",
+      "node_id": "pour_r03.discover.manipulation.capabilities",
+      "tool_id": "manipulation.capabilities",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:33:59.521822Z",
+      "updated_at": "2026-12-02T13:33:59.616677Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_37ffff3f65d24014",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03.process_features",
+      "tool_id": "manipulation.process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:34:04.550132Z",
+      "updated_at": "2026-12-02T13:34:04.642788Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": "process-feature-set://2babe5be10c44c8ea92298a64268f0ff",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_38a065a8c0664316",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03.prepare_process_features",
+      "tool_id": "manipulation.prepare_process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:34:25.033098Z",
+      "updated_at": "2026-12-02T13:34:25.128122Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": "process-feature-set://2babe5be10c44c8ea92298a64268f0ff",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_8d9eb7338d254889",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03.grasp_task_affordances",
+      "tool_id": "manipulation.grasp_task_affordances",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:34:50.184209Z",
+      "updated_at": "2026-12-02T13:34:55.746563Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://e5e0f6fe468f437bac3c518c3e4ad5c4",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_d923aee059ce4276",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03.prepare_grasp_task_affordance",
+      "tool_id": "manipulation.prepare_grasp_task_affordance",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:35:23.216049Z",
+      "updated_at": "2026-12-02T13:35:23.311628Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://e5e0f6fe468f437bac3c518c3e4ad5c4",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_64c8a792177646be",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03",
+      "tool_id": "manipulation.execute_subtask",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:35:41.033140Z",
+      "updated_at": "2026-12-02T13:55:43.681890Z",
+      "response_status": "succeeded",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/8fbd7ed99acd47378d93a350d0867afb.json"
+      },
+      "response_identity": {
+        "observation_ref": null,
+        "scene_revision": null,
+        "frame_id": null,
+        "calibration_ref": null
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_b5c029e314f14243",
+      "revision_id": "revision_324d554c71f144e3",
+      "node_id": "stir_glass_rod.discover.scene.observe",
+      "tool_id": "scene.observe",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:55:49.360171Z",
+      "updated_at": "2026-12-02T13:55:51.912930Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": null,
+        "scene_revision": null,
+        "frame_id": null,
+        "calibration_ref": null
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_092fa6fd37a54f8d",
+      "revision_id": "revision_5ff512c24d424cf2",
+      "node_id": "stir_glass_rod.discover.scene.understand",
+      "tool_id": "scene.understand",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:55:57.941415Z",
+      "updated_at": "2026-12-02T13:55:58.245712Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_6713fe4b232f4cd0",
+      "revision_id": "revision_6fc70ec6b1f74d94",
+      "node_id": "stir_glass_rod.discover.grasp.propose",
+      "tool_id": "grasp.propose",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:56:20.972991Z",
+      "updated_at": "2026-12-02T13:56:21.077852Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": "candidate-set://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_69a619d5a00546d4",
+      "revision_id": "revision_3329c7317176474c",
+      "node_id": "stir_glass_rod.discover.manipulation.capabilities",
+      "tool_id": "manipulation.capabilities",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:56:27.583053Z",
+      "updated_at": "2026-12-02T13:56:27.686884Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": null,
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_773602ec5a514ec9",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod.process_features",
+      "tool_id": "manipulation.process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:56:34.579016Z",
+      "updated_at": "2026-12-02T13:56:34.683227Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": "process-feature-set://4f27ec0881d24a5f8efcaa168aafea21",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_6edcde2ad2844a2e",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod.prepare_process_features",
+      "tool_id": "manipulation.prepare_process_features",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:57:08.292762Z",
+      "updated_at": "2026-12-02T13:57:08.394251Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": "process-feature-set://4f27ec0881d24a5f8efcaa168aafea21",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_0c798d4fd1aa4a06",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod.grasp_task_affordances",
+      "tool_id": "manipulation.grasp_task_affordances",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:57:32.100907Z",
+      "updated_at": "2026-12-02T13:57:33.960191Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://aa12e137367a4e4e9c36c730ec67921b",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_958fb6419f5045d8",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod.prepare_grasp_task_affordance",
+      "tool_id": "manipulation.prepare_grasp_task_affordance",
+      "status": "succeeded",
+      "created_at": "2026-12-02T13:58:49.570836Z",
+      "updated_at": "2026-12-02T13:58:49.672568Z",
+      "response_status": "available",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "candidate_set_ref": "grasp-affordance-set://aa12e137367a4e4e9c36c730ec67921b",
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    },
+    {
+      "record_id": "tool_14fb3a687bac420c",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod",
+      "tool_id": "manipulation.execute_subtask",
+      "status": "succeeded",
+      "created_at": "2026-12-02T14:00:15.786389Z",
+      "updated_at": "2026-12-02T14:08:51.991253Z",
+      "response_status": "succeeded",
+      "error": null,
+      "request_identity": {
+        "observation_ref": "observation://labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6/tabletop_third_person",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "frame_id": "tabletop_third_person",
+        "calibration_ref": "artifact://labutopia/calibration/bfcd5b6aaf404e4d86ddcd2a3daa49fc.json"
+      },
+      "response_identity": {
+        "observation_ref": null,
+        "scene_revision": null,
+        "frame_id": null,
+        "calibration_ref": null
+      },
+      "candidate_set_ref": null,
+      "recovery": {
+        "failure_owner": null,
+        "failure_code": null,
+        "world_change_started": null,
+        "outcome_known": null,
+        "requires_replan": null,
+        "recommended_action": null
+      }
+    }
+  ],
+  "actions": [
+    {
+      "record_id": "tool_ae26d1329a5f46d4",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05",
+      "created_at": "2026-12-02T13:06:03.485409Z",
+      "updated_at": "2026-12-02T13:33:23.947066Z",
+      "subtask_result": {
+        "subtask_id": "pour_r05",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "object.pour",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-R05/aa258151b9f2447b9ad4e0d111f1dce4-0",
+        "rejected_grasp_candidates": []
+      }
+    },
+    {
+      "record_id": "tool_64c8a792177646be",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03",
+      "created_at": "2026-12-02T13:35:41.033140Z",
+      "updated_at": "2026-12-02T13:55:43.681890Z",
+      "subtask_result": {
+        "subtask_id": "pour_r03",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "object.pour",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-R03/b0dfd914f1524e6898e2408bdb4853da-14",
+        "rejected_grasp_candidates": []
+      }
+    },
+    {
+      "record_id": "tool_14fb3a687bac420c",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod",
+      "created_at": "2026-12-02T14:00:15.786389Z",
+      "updated_at": "2026-12-02T14:08:51.991253Z",
+      "subtask_result": {
+        "subtask_id": "stir_glass_rod",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "tool.stir",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:9",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-GLASS_ROD/5f1210b00eb74de3a0272688c489d36e-5",
+        "rejected_grasp_candidates": []
+      }
+    }
+  ]
+}

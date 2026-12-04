@@ -2651,6 +2651,110 @@ def test_known_lost_grasp_opens_and_reverses_to_observation_home(monkeypatch):
     assert commands
 
 
+@pytest.mark.parametrize("case", ["landed", "tipped", "unloaded_table", "stale_table", "retreat_blocked"])
+def test_displaced_grasp_loss_replans_only_after_stable_supported_landing(monkeypatch, case):
+    model, arguments, commands, artifacts = execution_fixture(monkeypatch)
+    arguments["intent"] = {"task_id": "mixture"}
+    model.config["settle_s"] = 3 * model.dt
+    positions = model._test_positions_ref
+    original = np.asarray(arguments["phase_route"]["original_return_pose"])
+    dropped_at = None
+
+    def contact_frame():
+        nonlocal dropped_at
+        if dropped_at is None and positions[0] > 0.:
+            dropped_at = model.world.steps
+        touching = dropped_at is None and np.min(positions[7:]) < .035
+        contacts = ([{"body0": "/World/source/mesh", "body1": "/World/Franka/finger",
+                      "impulse": [1., 0., 0.]}] if touching else [])
+        return {"time": model.world.current_time, "contacts": contacts}
+
+    def body_pose(_):
+        pose = original.copy()
+        if dropped_at is not None:
+            pose[0, 3] += .06
+            pose[2, 3] += .025 if model.world.steps - dropped_at < 2 else 0.
+            pose[:3, :3] = Rotation.from_euler("x" if case == "tipped" else "z", .45).as_matrix()
+        return pose
+
+    def support(after):
+        grounded = model.world.steps - dropped_at >= 2 and case != "unloaded_table"
+        return {"upward_force_n": float(grounded), "weight_n": 1.,
+                "timestamp_s": after if case == "stale_table" else model.world.current_time}
+
+    def collisions(arm, source, allow_contact, *_args, **_kwargs):
+        if dropped_at is not None:
+            assert not allow_contact, "every recovery sweep must include the displaced bottle"
+            if case == "retreat_blocked" and arm[0] < positions[0]:
+                raise PhaseMotionError("route_collision", "displaced bottle obstructs return")
+
+    model.body_pose = body_pose
+    model.sensors = [SimpleNamespace(get_current_frame=contact_frame)] * 2
+    model._acquire_support_reader = lambda _source: support
+    model._collisions = collisions
+    result = model.execute(arguments, Event())
+
+    feedback = artifacts[-1][1]
+    assert result["failure_code"] == "physical_grasp_lost"
+    assert result["operation_completed"] is False
+    landing = [s for s in feedback["samples"] if s["stage"] == "recovery_landing"]
+    assert len(landing) >= 3
+    assert all(s["joints"] == landing[0]["joints"] and s["finger_target_m"] == landing[0]["finger_target_m"]
+               for s in landing)
+    if case == "landed":
+        assert result["requires_replan"] and result["observation_ready"]
+        assert result["recommended_action"] == "refresh_perception_before_motion"
+        assert result["possession_state"] == "empty" and result["object_support_state"] == "on_support"
+        assert result["measurements"]["return_error_m"] == pytest.approx(.06)
+        assert np.asarray(feedback["recovery_landing_pose"]) == pytest.approx(body_pose(None))
+        assert all(s["support_contact"]["upward_force_n"] == 1. for s in landing[-3:])
+        assert commands[-1] == pytest.approx(np.r_[np.zeros(7), .04, .04])
+        site = model._recovery_return_sites[("mixture", "/World/source")]
+        assert site["body_pose"] == pytest.approx(original)
+        assert site["feedback_ref"] in result["artifact_refs"]
+    else:
+        assert not model._recovery_return_sites
+        assert result["status"] == "unknown" and not result.get("requires_replan")
+        if case == "retreat_blocked":
+            assert feedback["recovery_failure_code"] == "route_collision"
+        else:
+            assert not any(s["stage"] == "recovery_open" for s in feedback["samples"])
+
+
+def test_reacquire_uses_new_capture_and_places_at_first_site_in_new_model_frame():
+    model, arguments = _pour_preparation_fixture()
+    source = arguments["manipulation_target"]["entity_prim_path"]
+    site = pose_matrix([0., 0., .8], Rotation.from_euler("z", .1).as_quat())
+    measured_body = pose_matrix([.06, 0., .8], Rotation.from_euler("z", .4).as_quat())
+    new_frame = pose_matrix([.004, .003, 0.], Rotation.from_euler("z", -.2).as_quat())
+    captured = measured_body @ new_frame
+    model._recovery_return_sites[("mixture", source)] = {
+        "body_pose": site, "feedback_ref": "artifact://labutopia/phase-feedback/first.json",
+    }
+    model.bind_observed_model = lambda *_args: (captured.copy(), new_frame.copy())
+    model.observed_pose = lambda _: captured.copy()
+    model.body_pose = lambda _: measured_body.copy()
+    model.config.update(acquire_route_strategies=["direct"], acquire_route_selection="first_feasible")
+    arguments.pop("held_invocation_ref")
+    arguments.pop("phase_route")
+    arguments.update(observation_model={}, scene_revision="fresh", intent={"task_id": "mixture"})
+    acquisition, _ = model.prepare(arguments)
+    assert np.asarray(acquisition["original_return_pose"]) == pytest.approx(captured)
+    assert np.asarray(acquisition["placement_return_pose"]) == pytest.approx(site @ new_frame)
+    assert np.asarray(acquisition["start_object_pose"]) == pytest.approx(measured_body)
+
+    other_task, _ = model.prepare({**arguments, "intent": {"task_id": "other"}})
+    assert "placement_return_pose" not in other_task
+    held_args = {**arguments, "held_invocation_ref": "held://new", "phase_route": acquisition}
+    pour, _ = model.prepare({**held_args, "operation": "pour"})
+    place, _ = model.prepare({**held_args, "operation": "place", "phase_route": pour})
+    assert place["return_site_feedback_ref"] == model._recovery_return_sites[("mixture", source)]["feedback_ref"]
+    assert np.asarray(place["original_return_pose"]) == pytest.approx(site @ new_frame)
+    lower = next(step for step in reversed(place["steps"]) if step["stage"] == "lower")
+    lowered_body = model.tcp(np.asarray(lower["joints"])) @ np.asarray(place["tcp_from_object"]) @ np.linalg.inv(new_frame)
+    assert lowered_body == pytest.approx(site)
+
+
 @pytest.mark.parametrize("outcome", [
     "clears", "loaded", "stale", "unsupported", "residual", "loaded_after_open", "moves_after_open",
 ])
@@ -3318,12 +3422,9 @@ def test_stir_transport_is_continuous_and_bounded_before_insertion(monkeypatch):
     point = dict(route["steps"][0], attached=True, hold_s=0.)
     goals = [np.full(7, value) for value in (.05, .10, .15)]
     route["steps"] = [dict(point, stage="transport", joints=goal.tolist()) for goal in goals]
-    insert = dict(point, stage="insert", joints=goals[-1].tolist())
-    route["steps"].append(insert)
     streamed = list(model._stir_execution_points(route, []))
-    assert streamed[-1] == insert
-    assert all(point["continuous"] and point["attached"] for point in streamed[:-1])
-    samples = np.asarray([model.joints(), *[point["joints"] for point in streamed[:-1]]])
+    assert all(point["continuous"] and point["attached"] for point in streamed)
+    samples = np.asarray([model.joints(), *[point["joints"] for point in streamed]])
     assert samples[-1] == pytest.approx(goals[-1])
     velocity = np.diff(samples, axis=0) / model.dt
     acceleration = np.diff(velocity, axis=0) / model.dt
@@ -3336,6 +3437,45 @@ def test_stir_transport_is_continuous_and_bounded_before_insertion(monkeypatch):
     assert commands == []
 
 
+@pytest.mark.parametrize("stage,sign", [("insert", -1), ("exit", 1)])
+def test_stir_vertical_travel_passes_interior_knots_and_settles_at_endpoint(monkeypatch, stage, sign):
+    model, arguments, _, artifacts = execution_fixture(monkeypatch)
+    route = arguments["phase_route"]
+    route["target"] = {"tool_frame": {"tip_offset_m": [0., 0., -.125], "tip_axis_local": [0., 0., -1.]}}
+    points = []
+    for height in np.linspace(.01, .22, 23):
+        target = model.tcp()
+        target[2, 3] += sign * height
+        joints = model.joints()
+        joints[2] = sign * height
+        points.append(dict(route["steps"][0], stage=stage, joints=joints.tolist(),
+                           target_tcp=target.tolist(), hold_s=0., attached=True))
+    points[-1]["hold_s"] = .6
+    route["steps"] = points
+    refs = []
+
+    def qualify(targets, source, relation, operation, supported, tool_frame):
+        assert [stage for _, _, stage in targets] == [stage] * len(points)
+        assert np.array([hold for _, hold, _ in targets]) == pytest.approx([p["hold_s"] for p in points])
+        return {"start_joints": model.joints().tolist(), "steps": points}
+
+    model.qualify = qualify
+    streamed = list(model._stir_execution_points(route, refs))
+    assert all(p["continuous"] and p["attached"] for p in streamed)
+    assert [p["hold_s"] for p in streamed if p["hold_s"]] == [.6]
+    assert streamed[-1]["hold_s"] == .6
+    samples = np.array([model.joints(), *[p["joints"] for p in streamed]])
+    assert samples[-1] == pytest.approx(points[-1]["joints"])
+    velocity = sign * np.diff(samples[:, 2]) / model.dt
+    assert (velocity >= 0.).all()
+    # Exclude intentional acceleration/deceleration at the physical endpoints.
+    interior = (sign * samples[1:, 2] >= .01) & (sign * samples[1:, 2] <= .21)
+    assert np.min(velocity[interior]) > .005
+    assert np.max(velocity) <= model.config["joint_velocity_rad_s"]
+    assert np.max(np.abs(np.diff(velocity)) / model.dt) <= model.config["joint_acceleration_rad_s2"]
+    assert refs and artifacts[-1][1]["stage"] == stage
+
+
 def test_stir_circle_requalification_reads_grip_after_insertion_without_commands(monkeypatch):
     model, arguments, commands, artifacts = execution_fixture(monkeypatch)
     route = arguments["phase_route"]
@@ -3345,17 +3485,19 @@ def test_stir_circle_requalification_reads_grip_after_insertion_without_commands
     calls = []
     def qualify(targets, source, relation, operation, supported, **kwargs):
         calls.append((targets, relation))
-        return {"start_joints": np.zeros(7).tolist(), "steps": [route["steps"][-1]]}
+        return {"start_joints": np.zeros(7).tolist(),
+                "steps": [dict(point, stage=targets[0][2], hold_s=targets[0][1])]}
     model.qualify = qualify
     refs = []
     stream = model._stir_execution_points(route, refs)
     assert next(stream)["stage"] == "insert"
-    assert not calls
+    assert [targets[0][2] for targets, _ in calls] == ["insert"]
     current_body = model.body_pose("/World/source")
     current_body[0, 3] += .005  # Drift during insertion, after the original preparation.
     model.body_pose = lambda _: current_body.copy()
     assert list(stream)
-    target, relation = calls[0][0][0][0], calls[0][1]
+    assert [targets[0][2] for targets, _ in calls] == ["insert", "process"]
+    target, relation = calls[-1][0][0][0], calls[-1][1]
     expected = model.tcp() @ np.asarray(route["tcp_from_object"])
     actual = target @ relation
     tip = np.array([0., 0., -.125])
@@ -5732,8 +5874,10 @@ def test_acquire_extraction_rebinds_held_slip_before_rack_departure(monkeypatch)
     assert calls[1]['kwargs']['initial_joints'] == pytest.approx(commands[calls[1]['command_count'] - 1][:7])
     old_steps = initial['route']['execution_steps']
     consumed = calls[1]['command_count'] - calls[0]['command_count']
-    remaining = old_steps[consumed:]
-    assert len(remaining) == len(calls[1]['waypoints'])
+    next_command = old_steps[consumed]
+    remaining = [next_command, *initial['route']['steps'][next_command['next_geometric_step']:]]
+    assert len(calls[1]['waypoints']) == len(remaining) < len(old_steps) - consumed
+    assert old_steps[-1]['next_geometric_step'] == len(initial['route']['steps'])
     tool = arguments['phase_route']['target']['tool_frame']
     for old, (target, hold, stage) in zip(remaining, calls[1]['waypoints'], strict=True):
         expected = model.tcp(np.asarray(old['joints'])) @ calls[0]['relation']

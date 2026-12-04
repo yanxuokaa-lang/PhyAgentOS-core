@@ -1,0 +1,947 @@
+{
+  "source_run": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219",
+  "scope": "Recorded actual joint and TCP feedback; no new execution.",
+  "time_policy": "First sample of each increasing timestamp; equal-time bookkeeping excluded.",
+  "near_stop_definition": "max(abs(diff(q)/diff(t))) < .005rad/s for at least3 consecutive intervals; includes required holds.",
+  "acceleration_definition": "Difference of measured interval velocities divided by interval-midpoint time; no fabricated zero endpoints.",
+  "phases": [
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/87f3e7d466f94db9bcdd472b328a48cc.json",
+      "raw_samples": 1274,
+      "unique_time_samples": 1272,
+      "duplicate_or_nonincreasing_samples_excluded": 2,
+      "first_timestamp_s": 0.018750000977888703,
+      "last_timestamp_s": 21.202084439108148,
+      "duration_s": 21.18333443813026,
+      "joint_travel_rad": 7.644922105972956,
+      "joint_travel_per_joint_rad": [
+        0.34997388372712,
+        1.8021072745323181,
+        0.62482261850675,
+        0.8369295597076416,
+        2.2916629315055044,
+        1.0634657144546509,
+        0.675960123538971
+      ],
+      "tcp_path_m": 0.7412971444127205,
+      "max_measured_joint_velocity_rad_s": 0.3945922645766597,
+      "max_measured_joint_acceleration_rad_s2": 0.6078957877267804,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 1.1000000573694706,
+          "intervals": 66,
+          "stages": [
+            "open",
+            "direct_pregrasp"
+          ]
+        },
+        {
+          "start_s": 12.216667303815484,
+          "end_s": 12.716667329892516,
+          "intervals": 30,
+          "stages": [
+            "direct_pregrasp",
+            "grasp"
+          ]
+        },
+        {
+          "start_s": 15.366667468100786,
+          "end_s": 19.366667676717043,
+          "intervals": 240,
+          "stages": [
+            "grasp",
+            "close",
+            "lift"
+          ]
+        },
+        {
+          "start_s": 20.533334404230118,
+          "end_s": 21.18333443813026,
+          "intervals": 39,
+          "stages": [
+            "lift"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "open": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.598603332443819,
+          "object_first_z_m": 0.7699767098087367,
+          "object_last_z_m": 0.7699767098089717
+        },
+        "direct_pregrasp": {
+          "samples": 721,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.5986033306729575,
+          "object_first_z_m": 0.7699767098089717,
+          "object_last_z_m": 0.7699767098089717
+        },
+        "grasp": {
+          "samples": 207,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.18002118036089534,
+          "object_first_z_m": 0.7699767098089717,
+          "object_last_z_m": 0.7699767098089717
+        },
+        "close": {
+          "samples": 195,
+          "grasp_valid": 36,
+          "contact_load_valid": 36,
+          "attachment_peak_m": 0.003889831111896919,
+          "object_first_z_m": 0.7699767098089717,
+          "object_last_z_m": 0.7700080820075288
+        },
+        "lift": {
+          "samples": 112,
+          "grasp_valid": 112,
+          "contact_load_valid": 112,
+          "attachment_peak_m": 6.498979336667792e-05,
+          "object_first_z_m": 0.7700101629077054,
+          "object_last_z_m": 0.8300916505535274
+        }
+      },
+      "action_record_id": "tool_ae26d1329a5f46d4",
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/87f3e7d466f94db9bcdd472b328a48cc.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/2c0f541ccc214cf88757d87a63dc6469.json",
+      "raw_samples": 3427,
+      "unique_time_samples": 3426,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 21.21875110664405,
+      "last_timestamp_s": 78.30208741710521,
+      "duration_s": 57.08333631046116,
+      "joint_travel_rad": 15.659906703978777,
+      "joint_travel_per_joint_rad": [
+        0.947635855525732,
+        1.8017935454845428,
+        1.1706152185797691,
+        2.7427639961242676,
+        3.092941164970398,
+        2.5710432529449463,
+        3.333113670349121
+      ],
+      "tcp_path_m": 1.0993682278528882,
+      "max_measured_joint_velocity_rad_s": 0.3054570992425107,
+      "max_measured_joint_acceleration_rad_s2": 0.7887839448230304,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.30000001564621925,
+          "intervals": 18,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 1.0333333872258663,
+          "end_s": 1.8833334315568209,
+          "intervals": 51,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 26.31666803918779,
+          "end_s": 27.466668099164963,
+          "intervals": 69,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 41.16666881367564,
+          "end_s": 43.700002279132605,
+          "intervals": 152,
+          "stages": [
+            "process",
+            "exit"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 2310,
+          "grasp_valid": 2310,
+          "contact_load_valid": 2310,
+          "attachment_peak_m": 0.005363748639843891,
+          "object_first_z_m": 0.8300905170861783,
+          "object_last_z_m": 0.9494558043376423
+        },
+        "process": {
+          "samples": 312,
+          "grasp_valid": 312,
+          "contact_load_valid": 312,
+          "attachment_peak_m": 0.005566069609994476,
+          "object_first_z_m": 0.949449684719204,
+          "object_last_z_m": 0.8180008126988871
+        },
+        "exit": {
+          "samples": 804,
+          "grasp_valid": 804,
+          "contact_load_valid": 804,
+          "attachment_peak_m": 0.005926385459652476,
+          "object_first_z_m": 0.8180126643979283,
+          "object_last_z_m": 0.9241887696433521
+        }
+      },
+      "action_record_id": "tool_ae26d1329a5f46d4",
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/2c0f541ccc214cf88757d87a63dc6469.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/1b9f5eb7037a4e99a8d51005b624ba2d.json",
+      "raw_samples": 997,
+      "unique_time_samples": 996,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 78.31875408464111,
+      "last_timestamp_s": 94.90208828286268,
+      "duration_s": 16.583334198221564,
+      "joint_travel_rad": 4.323812475427985,
+      "joint_travel_per_joint_rad": [
+        0.431691886857152,
+        0.5788887739181519,
+        0.5562010891735554,
+        0.5029590129852295,
+        0.9785069227218628,
+        0.8184128999710083,
+        0.4571518898010254
+      ],
+      "tcp_path_m": 0.560795632950476,
+      "max_measured_joint_velocity_rad_s": 0.19572972230532723,
+      "max_measured_joint_acceleration_rad_s2": 0.6669043798993413,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.5833333637565374,
+          "intervals": 35,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 11.100000578910112,
+          "end_s": 11.783333947882056,
+          "intervals": 41,
+          "stages": [
+            "transport",
+            "lower"
+          ]
+        },
+        {
+          "start_s": 13.266667358577251,
+          "end_s": 14.616667428985238,
+          "intervals": 81,
+          "stages": [
+            "lower",
+            "release",
+            "retreat"
+          ]
+        },
+        {
+          "start_s": 15.933334164321423,
+          "end_s": 16.583334198221564,
+          "intervals": 39,
+          "stages": [
+            "retreat"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 704,
+          "grasp_valid": 704,
+          "contact_load_valid": 704,
+          "attachment_peak_m": 0.004016987942162509,
+          "object_first_z_m": 0.9241874500935209,
+          "object_last_z_m": 0.8296456846119824
+        },
+        "lower": {
+          "samples": 133,
+          "grasp_valid": 133,
+          "contact_load_valid": 133,
+          "attachment_peak_m": 0.0036719357527168037,
+          "object_first_z_m": 0.829643260353204,
+          "object_last_z_m": 0.7699941015225379
+        },
+        "release": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.003609920802585991,
+          "object_first_z_m": 0.7699768886928456,
+          "object_last_z_m": 0.7699767694063283
+        },
+        "retreat": {
+          "samples": 122,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.06066764743193362,
+          "object_first_z_m": 0.7699767694055214,
+          "object_last_z_m": 0.7699768290231734
+        }
+      },
+      "action_record_id": "tool_ae26d1329a5f46d4",
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/1b9f5eb7037a4e99a8d51005b624ba2d.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/9b4b9dbb4bf047bf9058269e9bd7a2eb.json",
+      "raw_samples": 1338,
+      "unique_time_samples": 1336,
+      "duplicate_or_nonincreasing_samples_excluded": 2,
+      "first_timestamp_s": 94.91875495039858,
+      "last_timestamp_s": 117.16875611082651,
+      "duration_s": 22.250001160427928,
+      "joint_travel_rad": 5.528268340975046,
+      "joint_travel_per_joint_rad": [
+        0.49518347904086113,
+        0.9927935600280762,
+        0.9872056171298027,
+        1.2055010795593262,
+        0.6553206443786621,
+        0.49868345260620117,
+        0.6935805082321167
+      ],
+      "tcp_path_m": 0.8833844724444713,
+      "max_measured_joint_velocity_rad_s": 0.3309631175045533,
+      "max_measured_joint_acceleration_rad_s2": 0.614547665389869,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 1.1500000599771738,
+          "intervals": 69,
+          "stages": [
+            "open",
+            "direct_pregrasp"
+          ]
+        },
+        {
+          "start_s": 13.766667384654284,
+          "end_s": 14.48333408869803,
+          "intervals": 43,
+          "stages": [
+            "direct_pregrasp",
+            "grasp"
+          ]
+        },
+        {
+          "start_s": 16.700000870972872,
+          "end_s": 20.43333439901471,
+          "intervals": 224,
+          "stages": [
+            "grasp",
+            "close",
+            "lift"
+          ]
+        },
+        {
+          "start_s": 21.600001126527786,
+          "end_s": 22.250001160427928,
+          "intervals": 39,
+          "stages": [
+            "lift"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "open": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.7379628106418604,
+          "object_first_z_m": 0.7523713514858977,
+          "object_last_z_m": 0.7523713514858977
+        },
+        "direct_pregrasp": {
+          "samples": 828,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.7379603723459083,
+          "object_first_z_m": 0.7523713514858977,
+          "object_last_z_m": 0.7523713514858977
+        },
+        "grasp": {
+          "samples": 178,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.12000454312385957,
+          "object_first_z_m": 0.7523713514858977,
+          "object_last_z_m": 0.7523713514858977
+        },
+        "close": {
+          "samples": 181,
+          "grasp_valid": 36,
+          "contact_load_valid": 36,
+          "attachment_peak_m": 0.00403637574442679,
+          "object_first_z_m": 0.7523713514858977,
+          "object_last_z_m": 0.7523826752389363
+        },
+        "lift": {
+          "samples": 112,
+          "grasp_valid": 112,
+          "contact_load_valid": 112,
+          "attachment_peak_m": 7.357727995263681e-05,
+          "object_first_z_m": 0.7523839269507194,
+          "object_last_z_m": 0.8123427662286876
+        }
+      },
+      "action_record_id": "tool_64c8a792177646be",
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/9b4b9dbb4bf047bf9058269e9bd7a2eb.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/655511d56bbf4a6b8507625b6aade73a.json",
+      "raw_samples": 1933,
+      "unique_time_samples": 1932,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 117.18542277836241,
+      "last_timestamp_s": 149.36875779018737,
+      "duration_s": 32.183335011824965,
+      "joint_travel_rad": 11.296773856505752,
+      "joint_travel_per_joint_rad": [
+        0.996907776221633,
+        0.8995867967605591,
+        0.542608380317688,
+        1.2554017305374146,
+        3.4846510887145996,
+        2.2651485204696655,
+        1.852469563484192
+      ],
+      "tcp_path_m": 0.9611731475983076,
+      "max_measured_joint_velocity_rad_s": 0.39379833074965837,
+      "max_measured_joint_acceleration_rad_s2": 0.791144288509933,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.10000000521540642,
+          "intervals": 6,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 10.216667199507356,
+          "end_s": 10.383333874866366,
+          "intervals": 10,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 18.6833343077451,
+          "end_s": 21.21666777320206,
+          "intervals": 152,
+          "stages": [
+            "process",
+            "exit"
+          ]
+        },
+        {
+          "start_s": 29.11666818521917,
+          "end_s": 29.216668190434575,
+          "intervals": 6,
+          "stages": [
+            "exit"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 984,
+          "grasp_valid": 984,
+          "contact_load_valid": 984,
+          "attachment_peak_m": 0.00488902002560975,
+          "object_first_z_m": 0.8123409885956694,
+          "object_last_z_m": 0.96053403444874
+        },
+        "process": {
+          "samples": 288,
+          "grasp_valid": 288,
+          "contact_load_valid": 288,
+          "attachment_peak_m": 0.0043481309960326795,
+          "object_first_z_m": 0.9605217103335031,
+          "object_last_z_m": 0.8205893423289518
+        },
+        "exit": {
+          "samples": 660,
+          "grasp_valid": 660,
+          "contact_load_valid": 660,
+          "attachment_peak_m": 0.005150848056855452,
+          "object_first_z_m": 0.8205977383603377,
+          "object_last_z_m": 0.941823889692551
+        }
+      },
+      "action_record_id": "tool_64c8a792177646be",
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/655511d56bbf4a6b8507625b6aade73a.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/c6d077dece49452197907fa452c1caef.json",
+      "raw_samples": 760,
+      "unique_time_samples": 759,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 149.38542445772327,
+      "last_timestamp_s": 162.01875844993629,
+      "duration_s": 12.63333399221301,
+      "joint_travel_rad": 4.04583423724398,
+      "joint_travel_per_joint_rad": [
+        0.15055465092882514,
+        0.526142418384552,
+        0.18987393379211426,
+        0.689774751663208,
+        1.3338767290115356,
+        1.032041072845459,
+        0.12357068061828613
+      ],
+      "tcp_path_m": 0.3811130373165629,
+      "max_measured_joint_velocity_rad_s": 0.30830381692851544,
+      "max_measured_joint_acceleration_rad_s2": 0.579357086785142,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.25000001303851604,
+          "intervals": 15,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 7.800000406801701,
+          "end_s": 8.10000042244792,
+          "intervals": 18,
+          "stages": [
+            "transport",
+            "lower"
+          ]
+        },
+        {
+          "start_s": 9.366667155176401,
+          "end_s": 10.700000558048487,
+          "intervals": 80,
+          "stages": [
+            "lower",
+            "release",
+            "retreat"
+          ]
+        },
+        {
+          "start_s": 11.983333958312869,
+          "end_s": 12.63333399221301,
+          "intervals": 39,
+          "stages": [
+            "retreat"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 483,
+          "grasp_valid": 483,
+          "contact_load_valid": 483,
+          "attachment_peak_m": 0.003994025658226899,
+          "object_first_z_m": 0.9418152794495963,
+          "object_last_z_m": 0.8118313496991175
+        },
+        "lower": {
+          "samples": 119,
+          "grasp_valid": 119,
+          "contact_load_valid": 119,
+          "attachment_peak_m": 0.0026893145319884,
+          "object_first_z_m": 0.8118279544190076,
+          "object_last_z_m": 0.7523714110803672
+        },
+        "release": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.0026915808706753294,
+          "object_first_z_m": 0.7523713514858836,
+          "object_last_z_m": 0.7523713514858836
+        },
+        "retreat": {
+          "samples": 120,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.060591233404484614,
+          "object_first_z_m": 0.7523713514858836,
+          "object_last_z_m": 0.7523713514858836
+        }
+      },
+      "action_record_id": "tool_64c8a792177646be",
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/c6d077dece49452197907fa452c1caef.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/b4da99c650bc4418a0bdea16e4820438.json",
+      "raw_samples": 1870,
+      "unique_time_samples": 1868,
+      "duplicate_or_nonincreasing_samples_excluded": 2,
+      "first_timestamp_s": 162.0354251174722,
+      "last_timestamp_s": 193.15209340699948,
+      "duration_s": 31.116668289527297,
+      "joint_travel_rad": 4.511293530464172,
+      "joint_travel_per_joint_rad": [
+        0.24625164270401,
+        0.7207813858985901,
+        0.34600353240966797,
+        1.1272318363189697,
+        0.2959718704223633,
+        1.1214427947998047,
+        0.6536104679107666
+      ],
+      "tcp_path_m": 0.5863431680214151,
+      "max_measured_joint_velocity_rad_s": 0.27003763697845146,
+      "max_measured_joint_acceleration_rad_s2": 4.952859361916535,
+      "near_stop_intervals": 8,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.7666667066514492,
+          "intervals": 46,
+          "stages": [
+            "open",
+            "direct_pregrasp"
+          ]
+        },
+        {
+          "start_s": 4.866666920483112,
+          "end_s": 5.316666943952441,
+          "intervals": 27,
+          "stages": [
+            "direct_pregrasp",
+            "grasp"
+          ]
+        },
+        {
+          "start_s": 10.850000565871596,
+          "end_s": 18.133334279060364,
+          "intervals": 437,
+          "stages": [
+            "grasp",
+            "close",
+            "lift"
+          ]
+        },
+        {
+          "start_s": 18.6833343077451,
+          "end_s": 19.30000100657344,
+          "intervals": 37,
+          "stages": [
+            "lift"
+          ]
+        },
+        {
+          "start_s": 19.666667692363262,
+          "end_s": 19.733334362506866,
+          "intervals": 4,
+          "stages": [
+            "lift"
+          ]
+        },
+        {
+          "start_s": 20.183334385976195,
+          "end_s": 25.133334644138813,
+          "intervals": 297,
+          "stages": [
+            "lift"
+          ]
+        },
+        {
+          "start_s": 25.283334651961923,
+          "end_s": 25.366667989641428,
+          "intervals": 5,
+          "stages": [
+            "lift"
+          ]
+        },
+        {
+          "start_s": 29.91666822694242,
+          "end_s": 31.116668289527297,
+          "intervals": 72,
+          "stages": [
+            "lift"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "open": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.4283854902789497,
+          "object_first_z_m": 0.8433860540390012,
+          "object_last_z_m": 0.8433860540390012
+        },
+        "direct_pregrasp": {
+          "samples": 267,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.428383149084124,
+          "object_first_z_m": 0.8433860540390012,
+          "object_last_z_m": 0.8433860540390012
+        },
+        "grasp": {
+          "samples": 394,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.18001021109606768,
+          "object_first_z_m": 0.8433860540390012,
+          "object_last_z_m": 0.8433860540390012
+        },
+        "close": {
+          "samples": 269,
+          "grasp_valid": 36,
+          "contact_load_valid": 36,
+          "attachment_peak_m": 0.00021270515854706587,
+          "object_first_z_m": 0.8433860540390012,
+          "object_last_z_m": 0.8434379696846006
+        },
+        "lift": {
+          "samples": 901,
+          "grasp_valid": 901,
+          "contact_load_valid": 901,
+          "attachment_peak_m": 0.0029619111770228263,
+          "object_first_z_m": 0.8434266448020933,
+          "object_last_z_m": 0.9636236429214475
+        }
+      },
+      "action_record_id": "tool_14fb3a687bac420c",
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/b4da99c650bc4418a0bdea16e4820438.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/e7349f6862294bbdb1197f38e8ec0d4d.json",
+      "raw_samples": 1412,
+      "unique_time_samples": 1411,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 193.16876007453538,
+      "last_timestamp_s": 216.6687613001559,
+      "duration_s": 23.500001225620508,
+      "joint_travel_rad": 5.789281755685806,
+      "joint_travel_per_joint_rad": [
+        0.5568273067474365,
+        1.6992535889148712,
+        0.2480626106262207,
+        1.1713039875030518,
+        0.45590877532958984,
+        1.1585891246795654,
+        0.4993363618850708
+      ],
+      "tcp_path_m": 0.7863297978132135,
+      "max_measured_joint_velocity_rad_s": 0.3514766509805876,
+      "max_measured_joint_acceleration_rad_s2": 0.720548554601669,
+      "near_stop_intervals": 5,
+      "near_stop_windows": [
+        {
+          "start_s": 9.96666718646884,
+          "end_s": 10.066667191684246,
+          "intervals": 6,
+          "stages": [
+            "transport",
+            "insert"
+          ]
+        },
+        {
+          "start_s": 13.08333401568234,
+          "end_s": 13.800000719726086,
+          "intervals": 43,
+          "stages": [
+            "insert",
+            "process"
+          ]
+        },
+        {
+          "start_s": 13.933334060013294,
+          "end_s": 14.250000743195415,
+          "intervals": 19,
+          "stages": [
+            "process"
+          ]
+        },
+        {
+          "start_s": 19.666667692363262,
+          "end_s": 20.55000107176602,
+          "intervals": 53,
+          "stages": [
+            "process",
+            "exit"
+          ]
+        },
+        {
+          "start_s": 22.833334524184465,
+          "end_s": 23.500001225620508,
+          "intervals": 40,
+          "stages": [
+            "exit"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 599,
+          "grasp_valid": 599,
+          "contact_load_valid": 599,
+          "attachment_peak_m": 0.00038924368939987676,
+          "object_first_z_m": 0.9636279344558714,
+          "object_last_z_m": 1.1063095331192014
+        },
+        "insert": {
+          "samples": 229,
+          "grasp_valid": 229,
+          "contact_load_valid": 229,
+          "attachment_peak_m": 0.0003894571326839931,
+          "object_first_z_m": 1.106306195259094,
+          "object_last_z_m": 0.886428892612457
+        },
+        "process": {
+          "samples": 402,
+          "grasp_valid": 402,
+          "contact_load_valid": 402,
+          "attachment_peak_m": 0.0003055819993338079,
+          "object_first_z_m": 0.886428654193878,
+          "object_last_z_m": 0.8864229321479795
+        },
+        "exit": {
+          "samples": 181,
+          "grasp_valid": 181,
+          "contact_load_valid": 181,
+          "attachment_peak_m": 0.00041572568566198567,
+          "object_first_z_m": 0.8864203691482542,
+          "object_last_z_m": 1.1064405441284177
+        }
+      },
+      "action_record_id": "tool_14fb3a687bac420c",
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/e7349f6862294bbdb1197f38e8ec0d4d.json"
+    },
+    {
+      "source_feedback": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/phase-feedback/cb3eb22389834e2cad2a49b31a7beaee.json",
+      "raw_samples": 689,
+      "unique_time_samples": 688,
+      "duplicate_or_nonincreasing_samples_excluded": 1,
+      "first_timestamp_s": 216.6854279676918,
+      "last_timestamp_s": 228.13542856485583,
+      "duration_s": 11.450000597164035,
+      "joint_travel_rad": 3.715301364660263,
+      "joint_travel_per_joint_rad": [
+        0.4501466453075409,
+        1.1323813796043396,
+        0.22738367319107056,
+        0.9218418598175049,
+        0.21184349060058594,
+        0.2846362590789795,
+        0.4870680570602417
+      ],
+      "tcp_path_m": 0.4589728741653857,
+      "max_measured_joint_velocity_rad_s": 0.26086805890443615,
+      "max_measured_joint_acceleration_rad_s2": 0.3845214442662866,
+      "near_stop_intervals": 4,
+      "near_stop_windows": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.1666666753590107,
+          "intervals": 10,
+          "stages": [
+            "transport"
+          ]
+        },
+        {
+          "start_s": 4.783333582803607,
+          "end_s": 5.066666930913925,
+          "intervals": 17,
+          "stages": [
+            "transport",
+            "lower"
+          ]
+        },
+        {
+          "start_s": 7.450000388547778,
+          "end_s": 8.866667129099369,
+          "intervals": 85,
+          "stages": [
+            "lower",
+            "release",
+            "retreat"
+          ]
+        },
+        {
+          "start_s": 10.766667228192091,
+          "end_s": 11.450000597164035,
+          "intervals": 41,
+          "stages": [
+            "retreat"
+          ]
+        }
+      ],
+      "stage_samples": {
+        "transport": {
+          "samples": 296,
+          "grasp_valid": 296,
+          "contact_load_valid": 296,
+          "attachment_peak_m": 0.0003792459916018465,
+          "object_first_z_m": 1.1064385175704954,
+          "object_last_z_m": 0.9634222388267515
+        },
+        "lower": {
+          "samples": 195,
+          "grasp_valid": 195,
+          "contact_load_valid": 195,
+          "attachment_peak_m": 0.0004336415899184691,
+          "object_first_z_m": 0.9634221196174619,
+          "object_last_z_m": 0.8433880209922788
+        },
+        "release": {
+          "samples": 37,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.0006845476394487862,
+          "object_first_z_m": 0.8433878421783445,
+          "object_last_z_m": 0.8433921337127683
+        },
+        "retreat": {
+          "samples": 160,
+          "grasp_valid": 0,
+          "contact_load_valid": 0,
+          "attachment_peak_m": 0.11996961265411396,
+          "object_first_z_m": 0.843391418457031,
+          "object_last_z_m": 0.8434000611305235
+        }
+      },
+      "action_record_id": "tool_14fb3a687bac420c",
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/cb3eb22389834e2cad2a49b31a7beaee.json"
+    }
+  ]
+}

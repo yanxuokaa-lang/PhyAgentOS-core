@@ -1,0 +1,237 @@
+{
+  "recorded_at": "2026-12-02T22:09:19.687537+08:00",
+  "task_id": "task_db3462dd73444a09",
+  "task_status": "succeeded",
+  "task_complete": true,
+  "terminal_at": "2026-12-02T14:09:03.792371Z",
+  "git_commit": "a4185eb07c82f043b62aa7ed2f72b68f590ae691",
+  "database_matches_acceptance": true,
+  "controller_outcomes": [
+    {
+      "task_id": "task_db3462dd73444a09",
+      "status": "succeeded",
+      "revision_id": "revision_3def67dcd6114f52",
+      "completed_nodes": [
+        "stir_glass_rod.process_features",
+        "stir_glass_rod.prepare_process_features",
+        "stir_glass_rod.grasp_task_affordances",
+        "stir_glass_rod.prepare_grasp_task_affordance",
+        "stir_glass_rod"
+      ],
+      "revisions": 11,
+      "replans": 1,
+      "last_failure": null
+    }
+  ],
+  "revisions": 11,
+  "counts_toward_replan_budget": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "budget_counted_revisions_excluding_initial": 1,
+  "configured_replan_budget": 4,
+  "historical_evidence_errors": [
+    "planning Query failure requires recovery: pour_r03.process_features",
+    "replan requested: Refresh the scene before binding the next unfinished lab subtask."
+  ],
+  "action_counts": {
+    "pour_r05": 1,
+    "pour_r03": 1,
+    "stir_glass_rod": 1
+  },
+  "actions": [
+    {
+      "record_id": "tool_ae26d1329a5f46d4",
+      "revision_id": "revision_3325c1be40304663",
+      "node_id": "pour_r05",
+      "created_at": "2026-12-02T13:06:03.485409Z",
+      "updated_at": "2026-12-02T13:33:23.947066Z",
+      "subtask_result": {
+        "subtask_id": "pour_r05",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "object.pour",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:3",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-R05/aa258151b9f2447b9ad4e0d111f1dce4-0",
+        "rejected_grasp_candidates": []
+      }
+    },
+    {
+      "record_id": "tool_64c8a792177646be",
+      "revision_id": "revision_a9b07304d8c4417f",
+      "node_id": "pour_r03",
+      "created_at": "2026-12-02T13:35:41.033140Z",
+      "updated_at": "2026-12-02T13:55:43.681890Z",
+      "subtask_result": {
+        "subtask_id": "pour_r03",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "object.pour",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:6",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-R03/b0dfd914f1524e6898e2408bdb4853da-14",
+        "rejected_grasp_candidates": []
+      }
+    },
+    {
+      "record_id": "tool_14fb3a687bac420c",
+      "revision_id": "revision_3def67dcd6114f52",
+      "node_id": "stir_glass_rod",
+      "created_at": "2026-12-02T14:00:15.786389Z",
+      "updated_at": "2026-12-02T14:08:51.991253Z",
+      "subtask_result": {
+        "subtask_id": "stir_glass_rod",
+        "status": "completed",
+        "outcome_known": true,
+        "completed_tool_ids": [
+          "manipulation.prepare",
+          "object.acquire",
+          "manipulation.prepare_held",
+          "tool.stir",
+          "manipulation.prepare_held",
+          "object.place"
+        ],
+        "failed_phase": null,
+        "failure_code": null,
+        "possession_state": "empty",
+        "scene_revision": "labutopia-tabletop-stir-15cm-v18-3-7-full-204219:3ad5996a492a4d7589982d7906f79623:9",
+        "recommended_action": "continue_next_subtask",
+        "requires_replan": false,
+        "effective_grasp_candidate_ref": "candidate://simulator-truth-GLASS_ROD/5f1210b00eb74de3a0272688c489d36e-5",
+        "rejected_grasp_candidates": []
+      }
+    }
+  ],
+  "executed_phase_count": 9,
+  "phases": [
+    {
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/87f3e7d466f94db9bcdd472b328a48cc.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/cde15a1e1b5e434c8c1c2ed1b9945dbe.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/2c0f541ccc214cf88757d87a63dc6469.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/406d963dcb42497d92119aa3db5ebd33.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-R05",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/1b9f5eb7037a4e99a8d51005b624ba2d.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/fef2a35c90ac4ab7ad3ed3205a950d62.mp4"
+      ],
+      "possession_state": "empty"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/9b4b9dbb4bf047bf9058269e9bd7a2eb.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/d5900b2d238744f78799fee548405013.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/655511d56bbf4a6b8507625b6aade73a.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/8777a8effcbb42548df14ebc39629433.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-R03",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/c6d077dece49452197907fa452c1caef.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/de3c660e5ee6489a959d72685bb75095.mp4"
+      ],
+      "possession_state": "empty"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "acquire",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/b4da99c650bc4418a0bdea16e4820438.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/74fb1264068a41aab75a0ddab00dd85b.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "process",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/e7349f6862294bbdb1197f38e8ec0d4d.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/8afc39b392a64d57a8366bfd97ec5cf5.mp4"
+      ],
+      "possession_state": "holding"
+    },
+    {
+      "entity_ref": "entity://simulator-truth-GLASS_ROD",
+      "phase": "place",
+      "receipt_status": "succeeded",
+      "feedback_ref": "artifact://labutopia/phase-feedback/cb3eb22389834e2cad2a49b31a7beaee.json",
+      "video_refs": [
+        "artifact://labutopia/phase-video/137701a3b66040f2a528f3d89309b42d.mp4"
+      ],
+      "possession_state": "empty"
+    }
+  ],
+  "fault_trigger_count": 0,
+  "final_possession_state": "empty",
+  "processes_alive_at_check": {
+    "751900": false,
+    "751901": false
+  },
+  "measurement_scope": "Actual no-liquid Isaac simulation; no liquid amount measurement or transfer verification."
+}

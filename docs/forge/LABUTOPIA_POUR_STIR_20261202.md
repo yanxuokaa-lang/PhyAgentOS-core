@@ -1,8 +1,8 @@
 # LabUtopia 小幅移近、双瓶倾倒与玻璃棒搅拌续验 / Bounded placement, pour and stir continuation
 
-日期 / Date: 2026-12-02, Asia/Shanghai (UTC+8). 当前续验版本 / Current continuation version: `v18.3.6`.
+日期 / Date: 2026-12-02, Asia/Shanghai (UTC+8). 当前续验版本 / Current continuation version: `v18.3.7`.
 
-**最新 / Latest**　单棒任务 143659 已在同一次无液体 Isaac 仿真中完成离架、杯内搅拌、归架松夹和后撤。实测连续逆时针 2.1841 圈，杯内 5.5667 s，归架误差 0.394 mm，最终空爪。 / The standalone rod task completed all three phases and ended with an empty gripper. [第29节 / Section 29](#run-143659)
+**最新 / Latest**　204219 已完成同一场景的 R05 倾倒、R03 倾倒和玻璃棒搅拌归架，九阶段全部成功，最终空夹。入杯和退杯内部短停均为 0，完整录像 13,688 帧已归档。 / Run 204219 completed all nine native phases and returned all objects with empty final possession. [完整验收 / Complete acceptance](#full-204219)
 
 **前次085543 run终态 / Previous085543 run terminal result**
 
@@ -796,3 +796,115 @@ The tool tip completed 2.184115 consecutive counterclockwise turns with 5.566667
 双视角录像按执行顺序包含抓取、搅拌和归架三段，共 6,146 帧、102.433 s，完整解码通过。三个阶段实测运动时长分别为 51.800 s、39.300 s 和 11.283 s。[完整录像](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/GLASS_ROD_抓取搅拌归架_全局与腕部.mp4) · [视频验证](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/live-video-manifest.json)
 
 原启动器将已成功的任务状态与字符串 `completed` 比较，于 14:58:24 返回 1。第一次后处理于 14:57:55 请求读取尚未生成的 acceptance.json，提取返回 1。终态写入后于 14:59:02 重新执行，四项后处理均返回 0。派生摘要使用同一错误成功字符串，已按任务数据库中实际的 `succeeded` 修正并重新提取。原始回执和修正前摘要均可核对。[启动回执](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/launch-receipt.json) · [首次后处理](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/postprocessing-receipts.json) · [终态后处理](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/postprocessing-receipts-20261202-145902-987876.json) · [修正前摘要](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/terminal-summary-before-status-correction.json)
+
+
+<a id="run-154622"></a>
+
+## 30. R05、R03 与玻璃棒全流程 / Full-task acceptance
+
+**154622** 于上海时间 2026-12-02 16:15:12 启动。任务 `task_316adeda218d4a74` 在同一无液体 Isaac 场景中依次执行 R05 倾倒并归位、R03 倾倒并归位、玻璃棒入杯搅拌并归架。倾倒目标为 1 rad、保持 2 s。搅拌目标为逆时针 2 圈、4 s、半径 9 mm、深度 40 mm。运行使用已批准的 15 cm 架位与全局、腕部双机位。 / The task runs three ordered operations in one scene. Each bottle returns to its original support. The rod must return to its rack, release and retreat. [运行配置 / Inputs](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/metadata.json) · [启动回执 / Launch](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/launch-receipt.json)
+
+### 30.1 轨迹和抓取恢复 / Motion and grasp recovery
+
+143659 历史成功单棒运行的搅拌工艺包含 46 个关节近停区间，其中入杯独占 20 个、退杯独占 23 个。近停定义为最大关节速度连续至少 3 个控制间隔低于 0.005 rad/s，包含工艺要求的静止保持。v18.3.7 将入杯和退杯的中间路点连成连续路径，按各段开始时实测的夹持关系复核棒尖路径，保留末端稳定时间。每次连续运动的扫掠样点检查工作范围和碰撞。 / The previous stir had repeated low joint speed during insertion and withdrawal. The adapter now traverses their interior knots continuously, requalifies the tip path against the measured grip, and holds at the endpoint. [原关节实测 / Earlier joint measurements](../../out/labutopia-quality-20261202/v18.3.6-glass-rod-stir-15cm-143659/phase-motion-measurements.json) · [实现 / Implementation](../../examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/phase_motion.py)
+
+自然发生的抓取阶段 `physical_grasp_lost` 会触发已配置的恢复判断。偏离原支撑位时，机械臂保持当时姿态，采集完整稳定窗口的支撑载荷、指间接触、直立姿态和速度证据。确认空爪并完成可观察位置的后撤后，原失败回执请求 Agent 刷新观测、重新准备。在同一任务内，放置目标仍指向首次抓取前的原支撑位。瓶身侧翻、载荷不足、过期接触、后撤受阻等情况在测试中得到未知或失败结果。 / A secured upright landing can return a failed acquire receipt that requests fresh perception. The next acquisition uses the new observation. Final placement is tied to the first support pose. The native run uses ordinary contact physics. Coverage for a displaced bottle comes from isolated regression tests until a native receipt records one. [恢复测试 / Recovery cases](../../examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py) · [Adapter 套件 / Suite](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/full-adapter-tests.log)
+
+### 30.2 视频覆盖和节拍 / Recording coverage and cadence
+
+导出工具按动作回执顺序保留成功、失败和重试录像。有录像且执行回执中断时，以本次目录原始视频落盘时间插入并标记状态未知。录像清单给出每段的来源、帧区间、缺失和不可读条目。导出逐帧检查显示时间戳并完整解码。对历史 112835 实际记录的检查找回全部 7 段，其中玻璃棒抓取失败的 1,275 帧位于片末。 / The exporter preserves serial attempts and identifies footage lacking a receipt. The historical failed acquire remains the seventh clip in run 112835. [导出工具 / Export utility](../../examples/forge-adapters/isaacsim_lab/scripts/compile_live_video.py) · [历史七段 / Seven earlier clips](../../out/labutopia-quality-20261202/v18.3.4-r05-r03-stir-aligned-15cm-112835/live-video-manifest.json)
+
+历史 143659 单棒片的 6,146 帧在兼容版中全部保留，时长 102.433 s。旧成片为 2560×960 H.264 Level 5.0、37,344,891 字节。兼容版为 1920×720 H.264 Level 4.2、20,916,622 字节，60 fps、完整解码、逐帧显示时间与理想时刻的误差为零。面积平均灰度测量以 160×120 像素分别比较两路相机，搅拌原片的 2,359 帧中，两路均无连续相同画面。 / Both exports contain every recorded frame. The compatible export reduces the byte count by 44.0%. The source stir clip has no adjacent identical images at the measured resolution on either panel. [逐机位测量 / Panel comparison](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/previous-video-cadence.json) · [兼容版校验 / Export validation](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/previous-export-validation.json) · [兼容版 / Review video](../../out/labutopia-elevated-20261125/review-videos/20261202_143659_玻璃棒抓取搅拌归架_成功_流畅播放版.mp4)
+
+### 30.3 当次原生结算 / Native settlement
+
+任务于上海时间 17:18:50 结算为 `failed`。两瓶的抓取、倾倒和放置共六项执行回执为成功，玻璃棒抓取回执为失败。最后执行的动作是抬升。Adapter 在重计时后返回 `execution_bound_reached`，最终持有状态 `holding`，`observation_ready=false`。搅拌和归架没有执行。 / The native task ended holding the glass rod when the retimed lift exceeded its execution-step budget. The six bottle phases succeeded. [任务结算 / Settlement](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/terminal-summary.json) · [原生阶段反馈 / Phase evidence](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/phase-evidence.json)
+
+| 动作 / Operation | 实测 / Measured result |
+|---|---|
+| R05 倾倒并归位 / Pour and replace | 合格倾角保持 2.716667 s，峰值 0.995682 rad，归位误差 0.200 mm / Qualified tilt hold, maximum tilt and return error |
+| R03 倾倒并归位 / Pour and replace | 合格倾角保持 2.750000 s，峰值 1.003102 rad，归位误差 0.070 mm / Qualified tilt hold, maximum tilt and return error |
+| 玻璃棒抓取 / Rod acquisition | 运动反馈 16.767 s，抬升阶段 40 个有效时间点，终态持棒 / 16.767 s of motion feedback, 40 increasing-timestamp lift samples, terminal holding |
+
+任务日志记录一次计入预算的证据刷新，Controller 的 `replans=0`。此次记录没有瓶子脱手，也没有落瓶重抓。失败的玻璃棒动作保留在合辑中，从 2:42.017 开始，共 1,007 帧。全片 10,728 帧、178.800 s，7/7 段、60 fps，逐帧 PTS 偏差为零，五步后处理均返回 0。 / One budgeted revision refreshed scene evidence. No physical regrasp occurred. The uncut dual-view export includes the failed rod attempt and passed full decoding. [修订时间线 / Revision history](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/recovery-timeline.json) · [运动实测 / Motion](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/phase-motion-measurements.json) · [录像清单 / Manifest](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/live-video-manifest.json) · [后处理回执 / Postprocessing](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/postprocessing-receipts.json) · [完整实录 / Review video](../../out/labutopia-elevated-20261125/review-videos/20261202_154622_双瓶成功_玻璃棒抬升失败_完整实录.mp4)
+
+<a id="run-172133"></a>
+
+## 31. 持棒抬升重计时与同条件复跑 / Grip-correction retiming and native rerun
+
+154622 在 596 个原抬升控制帧中执行了 40 帧，随后实测棒尖或轴线偏差触发夹持关系修正。先前路径把剩下 556 个已插值控制帧作为新的 IK 目标，再次限速重计时。修复后，抓取抬升的每帧保留下一个几何目标的索引，修正只输入眼前命令和剩余几何路点。新路径继续接受速度、加速度、关节限位、工作空间、碰撞和执行步数检查。 / After 40 lift frames the measured attachment required correction. The adapter now uses the immediate command plus outstanding geometric goals when retiming the lift after a grip adjustment. [反馈与数值复现 / Feedback and arithmetic replay](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-154622/extraction-retiming-replay.json) · [回归测试 / Regression](../../examples/forge-adapters/isaacsim_lab/tests/test_phase_motion.py)
+
+| 154622 已归档输入上的 Lula 数值复现 / Lula arithmetic replay | 修复前 / Previous | 修复后 / Revised |
+|---|---:|---:|
+| IK 目标 / Goals | 556 | 19 |
+| 控制帧 / Frames | 16,221 | 628 |
+| 重计时时长 / Timed duration | 270.350 s | 10.467 s |
+| 段末稳定时间 / Endpoint hold | 0.600 s | 0.600 s |
+| 峰值关节速度 / Peak joint speed | 0.09338 rad/s | 0.09124 rad/s |
+| 峰值关节加速度 / Peak joint acceleration | 0.54295 rad/s² | 0.44267 rad/s² |
+
+该计算使用保存的物理反馈与路线，不推进模拟器。原生运行 172133 于上海时间 17:39:14 启动，任务编号 `task_ea5afd2021f147a9`，再次从 R05 开始。修复后的全套 Adapter 测试通过 830 项、跳过 3 项，耗时 137.05 s。本次真实碰撞、抓取和工艺结果由本次阶段回执确定。 / The timing comparison uses saved simulation data and does not step physics or measure collisions. The new native run starts the entire three-subtask sequence. [原生运行 / Launch](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133/launch-receipt.json) · [测试结果 / Suite](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133/full-adapter-tests.log)
+
+### 31.1 既有自然失抓和重新抓取尝试 / Previously recorded grip loss and regrasp attempt
+
+2026-11-25 的 173255 在同一任务 `task_8f67e002d7364db8` 中完成 R05。R03 两次抬升均记录 `physical_grasp_lost`，两次回撤都到达可再次观测的位置。第一次失抓时末次抬升的双指冲量为 0.004484 和 0 N·s，瓶体垂直位移约 0.153 mm。原 Agent 更新观测后发起第二次抓取。终态为失败，Controller 记载重规划 2 次且预算耗尽。 / The first failed lift retained table support. The agent obtained fresh observations and selected a new R03 acquisition. The second lift also lost bilateral contact. [原始任务与结算 / Task](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/acceptance.json) · [首次失抓 / First receipt](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/artifacts/labutopia/phase-feedback/5da98a9cf4d24fa0819b387895053087.json) · [第二次失抓 / Second receipt](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/artifacts/labutopia/phase-feedback/d61b588684fe4cf0932130118527b5d4.json) · [历史完整录像 / Historical video](../../out/labutopia-elevated-20261125/review-videos/173255_R05完成_R03两次失抓均恢复_任务失败_同一AgentLoop.mp4)
+
+173255 使用提交 `2dcf0aaa` 和空的 `implementation.diff`。核对其启动器、命令、运动、物理配置与前次重启前运行，归一化目录路径后均一致，保留 4 mm 压入量和 60 N 驱动设置。运行包装脚本仅延长原生执行请求的通信超时。 / The historical run used the normal native host with a transport-timeout override and the same motion and physics settings as the pre-reboot run. The grip losses are recorded by the simulator's bilateral-contact measurements. [原始运行输入 / Run inputs](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/metadata.json) · [任务命令 / Command](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/command.json) · [Host 包装 / Host wrapper](../../out/labutopia-elevated-20261125/v17.10.6-r05-r03-post-reboot-173255/host_with_replay_timeout.py)
+
+
+### 31.2 172133 原生终态及下一轮输入 / Native settlement and next run inputs
+
+172133 的任务 `task_ea5afd2021f147a9` 于 2026-12-02 18:35:20 上海时间结算为失败。R05 与 R03 的六个动作阶段均成功，合格倾角保持分别为 2.716667 s 与 2.750000 s，归位位置误差分别为 0.200 mm 与 0.070 mm，夹爪最终空载。玻璃棒抓取查询 `tool_73c00d9fe8a144fd` 的显式 `observation_ref` 与当前场景身份不同，返回 `observation identity differs from scene/frame`。该查询没有启动玻璃棒运动。 / Both bottle cycles completed. The agent supplied an observation reference with a transcription error to the rod grasp query, which failed the identity check before motion. [原生终态 / Settlement](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133/terminal-summary.json) · [原始调用 / Raw task record](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133/task-record-raw.json)
+
+完整录像保留六段、9,721 帧、162.017 s，1920×720、H.264 Level 4.2、60 fps。逐帧 PTS 偏差为 0，整片解码通过，五步后处理返回值均为 0。该轮没有瓶子脱手，记录了一次用于刷新 R03 场景证据的预算内重规划。 / All six recorded clips were exported and validated. The scene-refresh revision and final query rejection are retained in the task events. [完整实录 / Full recording](../../out/labutopia-elevated-20261125/review-videos/20261202_172133_双瓶成功_玻璃棒查询失败未执行_完整实录.mp4) · [导出清单 / Manifest](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-172133/live-video-manifest.json)
+
+下一轮完整输入目录为 `v18.3.7-r05-r03-stir-15cm-204219`。任务指令、运动、物理和机器人配置与 172133 逐字节一致，目录路径和场景版本已更新。准备时运行状态为空，由主会话在修复验证后启动并记录源码版本。 / The next full-run directory contains the same task and physics inputs, its own scene revision and no copied runtime state. [复跑输入 / Prepared run](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/metadata.json)
+
+
+### 31.3 观测身份直接绑定与回归 / Observation identity binding and regression
+
+抓取工艺查询的既有参数来源规则现从成功的 `prepare_process_features` 直接前驱回执提取 `observation_ref`、`scene_revision`、`frame_id` 和 `calibration_ref`。此规则同时覆盖倾倒和搅拌，Coordinator 继续负责参数来源检查和节点结算，Provider 继续检查观测与候选身份。显式错误引用会在调用选择时被拒，Agent 可在原节点纠正选择；省略这些字段时系统从回执补齐。 / Existing predecessor-source rules now supply four observation identity fields for pour and stir grasp queries. The Coordinator rejects a conflicting literal before recording an executed Query, and permits a corrected selection on the same node. [实现 / Implementation](../../examples/forge-skills/pick-place-workflow/src/pick_place_workflow/grasp_task_affordance.py) · [回归 / Regression](../../examples/forge-skills/pick-place-workflow/tests/test_grasp_task_affordance.py)
+
+定向回归通过 38 项。完整 workflow 测试在修后通过 728 项、失败 14 项；同进程加载 Git HEAD 原模块的对照通过 726 项、失败同样的 14 项、取消选择 2 个新增用例。两次失败名称完全相同，涉及现有发布 schema 和 manifest 等一致性检查。完整三任务的最终原生结果见第 32 节。 / Focused regression passed 38 cases. The complete workflow suite has 14 existing failures reproduced with the original module, while both new integration cases pass with the revised source. [完整变更与验证命令 / Change and validation command](../../changelog/2026-12.md)
+
+```sh
+PYTHONPATH=examples/forge-skills/pick-place-workflow/src .venv/bin/python -m pytest -q examples/forge-skills/pick-place-workflow/tests/test_grasp_task_affordance.py tests/test_planning_source_assembly.py
+```
+
+
+### 31.4 单棒连续运动原生回归 / Native continuous rod regression
+
+单棒运行 204247 的任务 `task_b5d4359ce0464667` 于上海时间 21:00:32 成功结算，抓取、搅拌、归架三个阶段成功，终态空夹，归架误差 0.574 mm。工艺连续有效区间达到 2.196111 圈、5.516667 s。本次未触发持杆滑移后的提取重计时。 / The standalone rod task completed all three native phases and returned the rod to its rack. This run validates continuous insertion and withdrawal under physical simulation. [终态 / Settlement](../../out/labutopia-quality-20261202/v18.3.7-glass-rod-stir-15cm-204247/terminal-summary.json) · [工艺测量 / Process measurements](../../out/labutopia-quality-20261202/v18.3.7-glass-rod-stir-15cm-204247/stir-analysis.json)
+
+| 同口径实测 / Matched measurement | 历史 143659 / Earlier | 本轮 204247 / Current |
+|---|---:|---:|
+| 入杯时长 / Insertion duration | 10.917 s | 4.017 s |
+| 入杯内部短停 / Interior insertion stops | 20 | 0 |
+| 退杯时长 / Withdrawal duration | 11.450 s | 2.983 s |
+| 退杯内部短停 / Interior withdrawal stops | 22 | 0 |
+
+短停定义为实测最大绝对关节速度低于 0.005 rad/s，连续至少三个时间间隔，排除跨阶段边界与终点稳定。时长用该阶段首末有效时间戳之差。 / The same measurement script counts interior near-stops and stage durations for both runs. [对照数据及计算口径 / Comparison and method](../../out/labutopia-quality-20261202/v18.3.7-glass-rod-stir-15cm-204247/stir-travel-comparison.json)
+
+完整双视角录像已收归既有目录，5,245 帧、87.417 s、60 fps、1920×720、H.264 Level 4.2。PTS 偏差为 0、整片解码通过，五步后处理均返回 0。新的完整三任务 204219 已于上海时间 21:01:43 启动，最终原生结果见第 32 节。 / The complete standalone recording passed cadence and decode checks. The full R05–R03–rod acceptance is running separately. [单棒完整实录 / Rod recording](../../out/labutopia-elevated-20261125/review-videos/20261202_204247_玻璃棒连续入杯退杯_成功_全局与腕部.mp4) · [全任务启动 / Full-task launch](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/launch-receipt.json)
+
+
+<a id="full-204219"></a>
+
+## 32. 完整三任务成功 / Complete three-subtask acceptance
+
+204219 的同一任务 `task_db3462dd73444a09` 于 2026-12-02 上海时间 22:09:03 成功结算。R05 倾倒归位、R03 倾倒归位、玻璃棒搅拌归架共九个动作阶段全部成功，最终空夹。两瓶归位位置误差分别为 0.200 mm 和 0.070 mm，玻璃棒归架误差为 0.418 mm。搅拌连续有效区间达到 2.236136 圈、5.866667 s，工艺完成。 / All nine phases completed in one native task and one scene, ending with empty possession. The measured stirring interval meets the requested two turns and four seconds. [原生终态 / Settlement](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/terminal-summary.json) · [工艺测量 / Stir measurements](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/stir-analysis.json)
+
+| 同口径实测 / Matched measurement | 历史 143659 / Earlier | 全任务 204219 / Full task |
+|---|---:|---:|
+| 入杯时长 / Insertion duration | 10.917 s | 3.800 s |
+| 入杯内部短停 / Interior insertion stops | 20 | 0 |
+| 退杯时长 / Withdrawal duration | 11.450 s | 3.000 s |
+| 退杯内部短停 / Interior withdrawal stops | 22 | 0 |
+
+计算使用第 31.4 节相同的实测关节速度、阶段内窗口和时间戳口径。 / The comparison uses the same measured-joint and interior-window definitions as section 31.4. [完整对照及计算口径 / Comparison](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/stir-travel-comparison.json)
+
+本轮玻璃棒抬升中自然出现三次需要重新资格化的夹持偏移，控制器依次以 628、630、463 帧重新规划剩余几何路线并完成抬升。第一次杆尖偏差 2.091984 mm，与 154622 的原失败输入一致，修复后的轨迹通过原步数限制并实际完成执行。此处为动作内控制器根据实测夹持关系重新规划。 / Three measured grip corrections occurred during the native lift. Each retained fresh attachment evidence and outstanding geometric goals, and the lift completed. [第一次纠偏 / First correction](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/readiness/49767170472f4388b9b6b677328e167e.json) · [第二次纠偏 / Second correction](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/readiness/9ebb14614955412d8a791fcc8840a247.json) · [第三次纠偏 / Third correction](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/artifacts/labutopia/readiness/95eee548aae84bee840c569ab4f68a36.json)
+
+Agent 层在 21:33:27 对 R03 旧场景查询作出一次 replan 决策，刷新当前观测后继续。瓶子没有发生落桌重抓，本轮注入故障计数为 0。历史自然失抓重试证据见第 31.1 节。 / The task-level Agent replanned once to refresh scene evidence before R03. This run also provides the separate native held-rod correction evidence above. [重规划事件 / Recovery timeline](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/recovery-timeline.json)
+
+最终双视角录像保留九段、13,688 帧、228.133 s，1920×720、60 fps、H.264 Level 4.2，PTS 偏差 0，完整解码返回 0，五步后处理均成功。成片已放入之前所有验收录像的同一目录，独立搅拌成功录像和前两轮失败录像均保留。 / The full recording retains every native phase and passed cadence and decode validation. [全流程成功录像 / Full successful recording](../../out/labutopia-elevated-20261125/review-videos/20261202_204219_R05_R03倾倒_玻璃棒搅拌归架_全流程成功.mp4) · [导出清单 / Manifest](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/live-video-manifest.json) · [后处理回执 / Postprocessing](../../out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/postprocessing-receipts.json)

@@ -1,0 +1,108 @@
+{
+  "task_description": "R05、R03依次倾倒并原位归位，GLASS_ROD在BEAKER搅拌并归架。",
+  "semantic_subtasks": [
+    {
+      "subtask_id": "pour_r05",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R05"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R05向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "pour_r03",
+      "operation": "pour",
+      "source_category": "reagent_bottle",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "R03"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r05"
+      ],
+      "parameters": {
+        "tilt_rad": 1.0,
+        "hold_s": 2.0
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "R03向BEAKER完成倾倒后原位归位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    },
+    {
+      "subtask_id": "stir_glass_rod",
+      "operation": "stir",
+      "source_category": "stir_tool",
+      "destination_category": "mixing_vessel",
+      "source_selector": {
+        "label": "GLASS_ROD"
+      },
+      "destination_selector": {
+        "label": "BEAKER"
+      },
+      "sensor_refs": [
+        "sensor://tabletop_third_person"
+      ],
+      "max_age_ms": 1000,
+      "depends_on": [
+        "pour_r03"
+      ],
+      "parameters": {
+        "radius_m": 0.009,
+        "depth_m": 0.04,
+        "turns": 2.0,
+        "duration_s": 4.0,
+        "direction": "ccw"
+      },
+      "semantic_intent": {
+        "allowed_arms": [
+          "franka"
+        ],
+        "coordination_mode": "single_arm",
+        "goal": "GLASS_ROD在BEAKER完成搅拌后回到原架位",
+        "success_criteria": [
+          "acquire/process/place全部由真实回执完成",
+          "最终empty且松夹后撤"
+        ]
+      }
+    }
+  ]
+}

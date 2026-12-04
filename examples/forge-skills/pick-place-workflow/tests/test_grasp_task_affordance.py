@@ -247,3 +247,94 @@ def test_preparation_invalid_input_does_not_request_refresh():
     assert result["status"] == "invalid" and provider.seen == []
     assert "requires_replan" not in result
     Draft202012Validator(GRASP_TASK_AFFORDANCE_PREPARATION_TOOL_SPEC["output_schema"]).validate(result)
+
+
+@pytest.mark.parametrize("operation", ["pour", "stir"])
+def test_affordance_identity_is_bound_before_query_and_typo_is_correctable(tmp_path, operation):
+    import asyncio
+    import json
+
+    from PhyAgentOS.agent.planning_dispatch import AgentComposedDispatch
+    from PhyAgentOS.agent.tools.planning import ForgePlanSelectTool
+    from PhyAgentOS.config.schema import ForgeConfig
+    from PhyAgentOS.forge.task import AgentTaskCoordinator, ToolExecutionRecord
+    from PhyAgentOS.planning import (
+        AdmissionContext,
+        NodeSettlement,
+        PlanGraph,
+        PlanNode,
+        plan_graph_digest,
+        plan_node_digest,
+        project_tool_spec,
+        tool_input_binding_digest,
+    )
+    from PhyAgentOS.verification.contracts import TaskVerificationContract
+
+    from pick_place_workflow.persistent_runtime import _spec
+
+    coordinator = AgentTaskCoordinator(workspace=tmp_path, config=ForgeConfig(), client=None)
+    producer = PlanNode(node_id="prepare", obligation_id="prepare",
+                        capability="manipulation.prepare_process_features")
+    consumer = PlanNode(node_id="affordance", obligation_id="affordance",
+                        capability="manipulation.grasp_task_affordances",
+                        dependencies=("prepare",), input_bindings={"operation": operation})
+    payload = dict(task_id="task-affordance", revision_id="revision-affordance",
+                   planner_decision_digest="1" * 64, policy_snapshot_digest="2" * 64,
+                   nodes=[node.model_dump(mode="json") for node in (producer, consumer)])
+    payload["graph_digest"] = plan_graph_digest(payload)
+    graph = PlanGraph.model_validate(payload)
+    task = coordinator.create_task(task_description="use prepared observation identity",
+                                   verification=TaskVerificationContract(mode="off"),
+                                   plan_graph=graph, plan_graph_ref="artifact://plans/affordance")
+    original = request(operation=operation)
+    identity = {key: original[key] for key in
+                ("observation_ref", "scene_revision", "frame_id", "calibration_ref")}
+    receipt = dict(status="available", **identity,
+                   candidate_set_ref=original["process_feature_candidate_set_ref"],
+                   selected_feature_refs=original["selected_process_feature_refs"])
+
+    def seed(current):
+        current.active_revision.execution_records.append(ToolExecutionRecord(
+            record_id="prepared", revision_id=current.active_revision_id,
+            tool_id="manipulation.prepare_process_features", semantics="query",
+            caller_id="test", node_id=producer.node_id, node_digest=plan_node_digest(producer),
+            obligation_id=producer.obligation_id,
+            input_binding_digest=tool_input_binding_digest(producer.input_bindings),
+            decision_trace_ref="artifact://traces/prepared", status="succeeded",
+            arguments=identity, evidence_refs=["tool:prepared"],
+            response={"ok": True, "data": receipt},
+        ))
+
+    coordinator.store.update(task.task_id, seed, event_type="test_prepared_identity")
+    coordinator.record_node_settlement(NodeSettlement(
+        task_id=task.task_id, revision_id=graph.revision_id, node_id=producer.node_id,
+        status="completed", scene_revision="scene",
+        source_tool_id="manipulation.prepare_process_features",
+    ))
+    spec = _spec(GRASP_TASK_AFFORDANCE_TOOL_SPEC)
+    policy = project_tool_spec(spec)
+    dispatch = AgentComposedDispatch(
+        graph, (policy,), AdmissionContext(scene_revision="scene", settlements={"prepare": "completed"}),
+        input_schemas={policy.tool_id: spec["input_schema"]},
+    )
+    selector = ForgePlanSelectTool(coordinator, lambda: dispatch)
+    arguments = {key: original[key] for key in
+                 ("operation", "entity_refs", "grasp_candidate_set_ref", "freshness_ms", "max_age_ms")}
+
+    def select(values):
+        return json.loads(asyncio.run(selector.execute(
+            task_id=task.task_id, node_id=consumer.node_id, tool_id=policy.tool_id,
+            decision_reason="consume prepared process features", arguments=values,
+        )))
+
+    rejected = select({**arguments, "observation_ref": "observation://scene-typo/front"})
+    assert rejected["ok"] is False
+    assert rejected["error"]["code"] == "invalid_argument_source"
+    current = coordinator.get_task(task.task_id)
+    assert current.active_revision.planning_selections == []
+    assert len(current.active_revision.execution_records) == 1
+    accepted = select(arguments)
+    assert accepted["ok"], accepted
+    saved = coordinator.get_task(task.task_id).active_revision.planning_selections[-1]
+    assert saved.resumable_selection.tool_arguments == original
+    assert len(coordinator.get_task(task.task_id).active_revision.execution_records) == 1

@@ -1,0 +1,63 @@
+[
+  {
+    "argv": [
+      "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/extract_terminal_evidence.py"
+    ],
+    "started_at": "2026-12-02T22:09:19.626797+08:00",
+    "ended_at": "2026-12-02T22:09:19.693418+08:00",
+    "returncode": 0,
+    "stdout": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/extract_terminal_evidence-20261202-220919-626749.stdout.log",
+    "stderr": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/extract_terminal_evidence-20261202-220919-626749.stderr.log"
+  },
+  {
+    "argv": [
+      "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_phase_motion.py",
+      "--source",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219",
+      "--output",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/phase-motion-measurements.json"
+    ],
+    "started_at": "2026-12-02T22:09:19.693558+08:00",
+    "ended_at": "2026-12-02T22:09:24.822205+08:00",
+    "returncode": 0,
+    "stdout": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_phase_motion-20261202-220919-626749.stdout.log",
+    "stderr": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_phase_motion-20261202-220919-626749.stderr.log"
+  },
+  {
+    "argv": [
+      "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/analyze_stir_feedback.py"
+    ],
+    "started_at": "2026-12-02T22:09:24.822379+08:00",
+    "ended_at": "2026-12-02T22:09:25.695911+08:00",
+    "returncode": 0,
+    "stdout": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/analyze_stir_feedback-20261202-220919-626749.stdout.log",
+    "stderr": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/analyze_stir_feedback-20261202-220919-626749.stderr.log"
+  },
+  {
+    "argv": [
+      "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compile_live_video.py"
+    ],
+    "started_at": "2026-12-02T22:09:25.696131+08:00",
+    "ended_at": "2026-12-02T22:10:38.915612+08:00",
+    "returncode": 0,
+    "stdout": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compile_live_video-20261202-220919-626749.stdout.log",
+    "stderr": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/compile_live_video-20261202-220919-626749.stderr.log"
+  },
+  {
+    "argv": [
+      "/home/yanxu/PhyAgentOS-forge/.venv/bin/python",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_video_cadence.py",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219",
+      "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/video-cadence.json"
+    ],
+    "started_at": "2026-12-02T22:10:38.915936+08:00",
+    "ended_at": "2026-12-02T22:11:00.546725+08:00",
+    "returncode": 0,
+    "stdout": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_video_cadence-20261202-220919-626749.stdout.log",
+    "stderr": "/home/yanxu/PhyAgentOS-forge/out/labutopia-quality-20261202/v18.3.7-r05-r03-stir-15cm-204219/measure_video_cadence-20261202-220919-626749.stderr.log"
+  }
+]
