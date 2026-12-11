@@ -108,7 +108,7 @@ NVIDIA Isaac Sim 5.1 的本地 `LulaKinematicsSolver.supports_collision_avoidanc
 
 | 操作 / Action | 文件 / File | 行号 / Lines | 实际变更 / Actual change |
 |---|---|---:|---|
-| 修改 / Modify | examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/dual_nero_scene.py | L367, L472-L543, L565-L628 | 提取可复用原生场景组装并供预览调用 / Extract native scene assembly and reuse it in preview |
+| 修改 / Modify | examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/dual_nero_scene.py | L368, L472-L540, L572-L575 | 提取可复用原生场景组装并供预览调用 / Extract native scene assembly and reuse it in preview |
 | 修改 / Modify | examples/forge-adapters/isaacsim_lab/tests/test_dual_nero_scene.py | L248-L407 | 场景组装、保留、反馈验证器回归 / Assembly, preservation and feedback regressions |
 | 新增 / Add | examples/forge-adapters/isaacsim_lab/src/isaacsim_lab/nero_moveit.py | L1-L413 | 官方双臂 MoveIt 配置与 FK/IK/碰撞/规划 / Official dual-arm MoveIt composition and queries |
 | 新增 / Add | examples/forge-adapters/isaacsim_lab/tests/test_nero_moveit.py | L1-L777 | 双臂配置、完整碰撞、MoveIt 调用与失败路径 / Configuration, collision, bindings and failures |
@@ -146,6 +146,11 @@ NVIDIA Isaac Sim 5.1 的本地 `LulaKinematicsSolver.supports_collision_avoidanc
 ### 当前阶段边界 / Current phase boundary
 
 下一阶段接入 MoveIt 轨迹到 Isaac 关节控制，并沿现有 Runtime/Provider 路径验证单臂 acquire→process→return；先用可测轨迹和场景反馈证明闭环，再推进左右臂顺序任务。真实硬件和标定仍需设备实测。 / The next stage connects MoveIt trajectories to Isaac joint control and validates single-arm acquire→process→return through the existing Runtime/Provider path, then advances sequential two-arm tasks. Hardware and calibration still require measurements from the actual devices.
+
+### Git 提交 / Git receipt
+
+- Commit: `56e8ca64708ddce2fec9811e9e1d94cfb5dd8468`; Branch: `feature/planning-loop`; 时间 / Time: 2026-12-11 17:57 +0800.
+- Push: 成功推送至 `origin/feature/planning-loop`，远端回执 `e618d8c7..56e8ca64`。 / Pushed successfully to `origin/feature/planning-loop`, remote receipt `e618d8c7..56e8ca64`.
 
 ## v18.4.0 (2026-12-04 10:05) - codex
 
