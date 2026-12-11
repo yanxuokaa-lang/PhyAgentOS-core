@@ -118,6 +118,7 @@ from .semantic_task_creation import (
     SemanticSubtaskRequest,
     SemanticTaskCreationError,
 )
+from .skills import pour, relocate, stir
 from .subtask_executor import (
     SUBTASK_TOOL_SPEC,
     PerceptionBinding,
@@ -190,6 +191,9 @@ __all__ = [
     "SemanticPlanBuilder",
     "SemanticSubtaskRequest",
     "SemanticTaskCreationError",
+    "relocate",
+    "pour",
+    "stir",
     "WORKFLOW_ID",
     "WORKFLOW_DAG",
     "WORKFLOW_DAG_VERSION",

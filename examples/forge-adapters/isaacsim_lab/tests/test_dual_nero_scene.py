@@ -8,6 +8,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -18,6 +19,7 @@ from isaacsim_lab.dual_nero_scene import (
     SIDES,
     _create_cameras,
     _rgb_statistics,
+    assemble_scene,
     camera_stream_config,
     compare_preservation,
     compile_urdf,
@@ -244,3 +246,162 @@ def test_cli_imports_from_outside_repository_without_pythonpath(tmp_path):
                             env=environment, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "--compile-only" in result.stdout
+
+
+def test_assembly_requires_compilation_before_importing_kit(config, tmp_path):
+    with pytest.raises(FileNotFoundError, match="compile_urdf must run before assemble_scene"):
+        assemble_scene(object(), config, tmp_path)
+
+
+def test_assembly_reuses_posture_cameras_and_preserves_source_references(config, tmp_path, monkeypatch):
+    """Only the Kit importer is substituted; composition uses real offline USD."""
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdGeom
+
+    from isaacsim_lab import dual_nero_scene
+
+    output = tmp_path / "assembled"
+    output.mkdir()
+    compile_urdf(config, output / "dual_nero_tabletop.urdf")
+    source = Usd.Stage.Open(config["source_scene"])
+    UsdGeom.Xform.Define(source, "/World/Franka")
+    bottle = UsdGeom.Xform.Define(source, "/World/Bottle")
+    bottle.AddTranslateOp().Set((0.2, 0.1, 0.8))
+    source.GetRootLayer().Save()
+    calls = []
+    imported_config = SimpleNamespace()
+
+    def command(name, **arguments):
+        calls.append(name)
+        if name == "URDFCreateImportConfig":
+            return True, imported_config
+        assert name == "URDFParseAndImportFile"
+        assert arguments["urdf_path"] == str(output / "dual_nero_tabletop.urdf")
+        asset = Usd.Stage.CreateNew(arguments["dest_path"])
+        root = UsdGeom.Xform.Define(asset, "/Robot")
+        asset.SetDefaultPrim(root.GetPrim())
+        asset.GetRootLayer().Save()
+        return True, "/Robot"
+
+    context = SimpleNamespace(stage=None)
+
+    def open_stage(path):
+        context.stage = Usd.Stage.Open(path)
+        return context.stage is not None
+
+    timeline = SimpleNamespace(pause=lambda: None, set_auto_update=lambda value: None)
+    modules = {
+        "omni": {}, "omni.kit": {},
+        "omni.kit.commands": {"execute": command},
+        "omni.timeline": {"get_timeline_interface": lambda: timeline},
+        "omni.usd": {"get_context": lambda: SimpleNamespace(
+            open_stage=open_stage, get_stage=lambda: context.stage)},
+        "isaacsim": {}, "isaacsim.core": {}, "isaacsim.core.utils": {},
+        "isaacsim.core.utils.extensions": {"enable_extension": lambda name: calls.append(name)},
+        "isaacsim.core.utils.stage": {"is_stage_loading": lambda: False},
+    }
+    for name, attributes in modules.items():
+        module = ModuleType(name)
+        module.__dict__.update(attributes)
+        monkeypatch.setitem(sys.modules, name, module)
+        if "." in name:
+            parent, attribute = name.rsplit(".", 1)
+            setattr(sys.modules[parent], attribute, module)
+
+    links = {"left_gripper_base": config["robot_prim_path"] + "/left_gripper_base"}
+    cameras = [{"name": "fixture_camera", "parent_link_path": links["left_gripper_base"]}]
+
+    def posture(stage, cfg, compiled):
+        calls.append("posture")
+        assert stage.GetPrimAtPath(cfg["robot_prim_path"]).IsValid()
+        assert compiled == output / "dual_nero_tabletop.urdf"
+        return links
+
+    def create_cameras(stage, cfg, actual_links):
+        calls.append("cameras")
+        assert actual_links is links
+        return cameras
+
+    monkeypatch.setattr(dual_nero_scene, "_author_posture", posture)
+    monkeypatch.setattr(dual_nero_scene, "_create_cameras", create_cameras)
+    result = assemble_scene(SimpleNamespace(update=lambda: None), config, output)
+    assert result["stage"] is context.stage
+    assert result["link_prim_paths"] is links
+    assert result["camera_specs"] is cameras
+    assert calls[-2:] == ["posture", "cameras"]
+    assert calls.count("URDFParseAndImportFile") == 1
+    assert imported_config.merge_fixed_joints is False
+    assert imported_config.fix_base is True
+    assert result["stage"].GetRootLayer().subLayerPaths == [config["source_scene"]]
+    assert not result["stage"].GetPrimAtPath("/World/Franka").IsActive()
+    references = result["stage"].GetPrimAtPath(config["robot_prim_path"]).GetMetadata("references")
+    assert references.prependedItems[0].assetPath == str(output / "dual_nero_robot.usda")
+    assert str(result["scene_path"]) == str(output / "dual_nero_scene.usda")
+    assert compare_preservation(result["preservation_before"], dual_nero_scene._snapshot(
+        result["stage"], result["preservation_excluded_roots"],
+    ))["preserved"]
+
+
+def test_native_validator_reports_named_feedback_and_same_q_fk_errors(config, tmp_path):
+    from scipy.spatial.transform import Rotation
+    from scripts.validate_nero_sim import CHECKED_LINKS, _sample_evidence
+
+    destination = tmp_path / "compiled.urdf"
+    compile_urdf(config, destination)
+    robot = ET.parse(destination).getroot()
+    measured = dict(config["initial_joints"])
+    measured["right_joint2"] += 0.1
+    measured["left_gripper_joint2"] += 0.002
+    names = list(reversed(measured))
+    base = np.eye(4)
+    base[:3, 3] = config["base_origin_m"]
+    fk = forward_kinematics(robot, measured)
+    poses = {name: base @ fk[name] for name in CHECKED_LINKS}
+    # Perturb supplied feedback to check the reported residuals, without
+    # representing these arrays as a simulated or executed robot motion.
+    poses["right_gripper_flange"][0, 3] += 0.003
+    poses["left_arm_base"][:3, :3] @= Rotation.from_rotvec([0, 0, 0.02]).as_matrix()
+    sample = _sample_evidence(robot, config, names, [measured[name] for name in names],
+                              np.zeros(18), poses)
+    assert sample["joint_positions"] == measured
+    assert sample["joint_error_from_configured_initial"]["right_joint2"] == pytest.approx(0.1)
+    assert sample["joint_error_from_configured_initial"]["left_gripper_joint2"] == pytest.approx(0.002)
+    assert set(sample["links"]) == set(CHECKED_LINKS)
+    assert sample["links"]["right_gripper_flange"]["position_error_m"] == pytest.approx(0.003)
+    assert sample["links"]["left_arm_base"]["rotation_error_rad"] == pytest.approx(0.02)
+    assert sample["max_fk_position_error_m"] == pytest.approx(0.003)
+    assert sample["max_fk_rotation_error_rad"] == pytest.approx(0.02)
+    json.dumps(sample, allow_nan=False)
+
+
+@pytest.mark.parametrize("invalid", ["missing_joint", "nonfinite", "limit"])
+def test_native_validator_rejects_invalid_joint_feedback(config, tmp_path, invalid):
+    from scripts.validate_nero_sim import _sample_evidence
+
+    path = tmp_path / "compiled.urdf"
+    compile_urdf(config, path)
+    names = list(config["initial_joints"])
+    q = [config["initial_joints"][name] for name in names]
+    if invalid == "missing_joint":
+        names.pop()
+    elif invalid == "nonfinite":
+        q[0] = float("nan")
+    else:
+        q[0] = 20.0
+    with pytest.raises(ValueError):
+        _sample_evidence(ET.parse(path).getroot(), config, names, q, np.zeros(18), {})
+
+
+def test_native_validator_help_is_available_without_isaac_from_another_directory(tmp_path):
+    script = CONFIG.parents[4] / "scripts/validate_nero_sim.py"
+    environment = dict(os.environ)
+    environment.pop("PYTHONPATH", None)
+    result = subprocess.run([sys.executable, str(script), "--help"], cwd=tmp_path,
+                            env=environment, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "--hold-steps" in result.stdout
+    invalid = subprocess.run([sys.executable, str(script), "--output-dir", str(tmp_path / "unused"),
+                              "--hold-steps", "0"], cwd=tmp_path, env=environment,
+                             capture_output=True, text=True)
+    assert invalid.returncode == 2
+    assert not (tmp_path / "unused").exists()

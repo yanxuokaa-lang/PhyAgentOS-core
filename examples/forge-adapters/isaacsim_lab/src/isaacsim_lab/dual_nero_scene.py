@@ -365,7 +365,7 @@ def _cube(stage: Any, path: str, size: Any, center: Any, collision: bool = False
 
 
 def _author_posture(stage: Any, config: dict[str, Any], compiled_urdf: Path) -> dict[str, str]:
-    from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
+    from pxr import PhysxSchema, UsdGeom, UsdPhysics
 
     root = stage.GetPrimAtPath(config["robot_prim_path"])
     base = np.eye(4)
@@ -469,6 +469,77 @@ def _create_cameras(stage: Any, config: dict[str, Any], links: dict[str, str]) -
     return cameras
 
 
+def assemble_scene(app: Any, config: dict[str, Any], output_dir: Path | str) -> dict[str, Any]:
+    """Import and compose the compiled robot in a paused, shared native stage.
+
+    The caller must compile dual_nero_tabletop.urdf in output_dir first
+    (prepare_output does this). The caller owns the app and the returned
+    stage's lifetime. Assembly performs no physics steps or sensor acquisition.
+    """
+    output_dir = Path(output_dir).resolve()
+    compiled_urdf = output_dir / "dual_nero_tabletop.urdf"
+    if not compiled_urdf.is_file():
+        raise FileNotFoundError(f"compile_urdf must run before assemble_scene: {compiled_urdf}")
+
+    import omni.kit.commands
+    import omni.timeline
+    import omni.usd
+    from isaacsim.core.utils.extensions import enable_extension
+    from isaacsim.core.utils.stage import is_stage_loading
+    from pxr import Sdf, Usd, UsdGeom
+
+    timeline = omni.timeline.get_timeline_interface()
+    timeline.pause()
+    timeline.set_auto_update(False)
+    enable_extension("isaacsim.asset.importer.urdf")
+    app.update()
+    ok, import_config = omni.kit.commands.execute("URDFCreateImportConfig")
+    if not ok:
+        raise RuntimeError("native URDF import configuration could not be created")
+    import_config.merge_fixed_joints = False
+    import_config.fix_base = True
+    import_config.make_default_prim = True
+    import_config.create_physics_scene = False
+    import_config.import_inertia_tensor = True
+    robot_asset = output_dir / "dual_nero_robot.usda"
+    imported = omni.kit.commands.execute(
+        "URDFParseAndImportFile", urdf_path=str(output_dir / "dual_nero_tabletop.urdf"),
+        import_config=import_config, dest_path=str(robot_asset),
+    )
+    if not imported[0] or not robot_asset.is_file():
+        raise RuntimeError(f"native URDF import failed: {imported}")
+    source = Usd.Stage.Open(config["source_scene"])
+    if source is None:
+        raise RuntimeError("original LabUtopia source stage could not be loaded")
+    excluded = [*config["original_robot_roots"], config["robot_prim_path"], config["rig_prim_path"]]
+    before = _snapshot(source, excluded)
+    scene_path = output_dir / "dual_nero_scene.usda"
+    layer = Sdf.Layer.CreateNew(str(scene_path))
+    layer.subLayerPaths = [config["source_scene"]]
+    stage = Usd.Stage.Open(layer)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    for path in config["original_robot_roots"]:
+        if stage.GetPrimAtPath(path).IsValid():
+            stage.OverridePrim(path).SetActive(False)
+    root = UsdGeom.Xform.Define(stage, config["robot_prim_path"]).GetPrim()
+    root.GetReferences().AddReference(str(robot_asset))
+    links = _author_posture(stage, config, output_dir / "dual_nero_tabletop.urdf")
+    cameras = _create_cameras(stage, config, links)
+    stage.SetDefaultPrim(stage.GetPrimAtPath("/World"))
+    stage.GetRootLayer().Save()
+    context = omni.usd.get_context()
+    if not context.open_stage(str(scene_path)):
+        raise RuntimeError("composed dual-NERO stage could not be opened")
+    while is_stage_loading():
+        app.update()
+    stage = context.get_stage()
+    timeline.pause()
+    return {"stage": stage, "link_prim_paths": links, "camera_specs": cameras,
+            "scene_path": scene_path, "robot_asset_path": robot_asset,
+            "preservation_before": before, "preservation_excluded_roots": excluded}
+
+
 def build_preview(config: dict[str, Any], output_dir: Path | str, *, gui: bool = False,
                   keep_open: bool = False) -> dict[str, Any]:
     """Create real USD assets and three independent RGB/depth/calibration captures."""
@@ -492,63 +563,17 @@ def _render_preview(app: Any, config: dict[str, Any], output_dir: Path,
                     metadata: dict[str, Any], *, gui: bool, keep_open: bool) -> dict[str, Any]:
     created_sensors = []
     try:
-        import omni.kit.commands
         import omni.replicator.core as rep
         import omni.timeline
-        import omni.usd
-        from isaacsim.core.utils.extensions import enable_extension
-        from isaacsim.core.utils.stage import is_stage_loading
         from isaacsim.sensors.camera import Camera
         from PIL import Image
-        from pxr import Sdf, Usd, UsdGeom
+        from pxr import UsdGeom
 
+        assembly = assemble_scene(app, config, output_dir)
+        stage, links, cameras = (assembly[key] for key in ("stage", "link_prim_paths", "camera_specs"))
+        scene_path = assembly["scene_path"]
+        before, excluded = assembly["preservation_before"], assembly["preservation_excluded_roots"]
         timeline = omni.timeline.get_timeline_interface()
-        timeline.pause()
-        timeline.set_auto_update(False)
-        enable_extension("isaacsim.asset.importer.urdf")
-        app.update()
-        ok, import_config = omni.kit.commands.execute("URDFCreateImportConfig")
-        if not ok:
-            raise RuntimeError("native URDF import configuration could not be created")
-        import_config.merge_fixed_joints = False
-        import_config.fix_base = True
-        import_config.make_default_prim = True
-        import_config.create_physics_scene = False
-        import_config.import_inertia_tensor = True
-        robot_asset = output_dir / "dual_nero_robot.usda"
-        imported = omni.kit.commands.execute(
-            "URDFParseAndImportFile", urdf_path=str(output_dir / "dual_nero_tabletop.urdf"),
-            import_config=import_config, dest_path=str(robot_asset),
-        )
-        if not imported[0] or not robot_asset.is_file():
-            raise RuntimeError(f"native URDF import failed: {imported}")
-        source = Usd.Stage.Open(config["source_scene"])
-        if source is None:
-            raise RuntimeError("original LabUtopia source stage could not be loaded")
-        excluded = [*config["original_robot_roots"], config["robot_prim_path"], config["rig_prim_path"]]
-        before = _snapshot(source, excluded)
-        scene_path = output_dir / "dual_nero_scene.usda"
-        layer = Sdf.Layer.CreateNew(str(scene_path))
-        layer.subLayerPaths = [config["source_scene"]]
-        stage = Usd.Stage.Open(layer)
-        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
-        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-        for path in config["original_robot_roots"]:
-            if stage.GetPrimAtPath(path).IsValid():
-                stage.OverridePrim(path).SetActive(False)
-        root = UsdGeom.Xform.Define(stage, config["robot_prim_path"]).GetPrim()
-        root.GetReferences().AddReference(str(robot_asset))
-        links = _author_posture(stage, config, output_dir / "dual_nero_tabletop.urdf")
-        cameras = _create_cameras(stage, config, links)
-        stage.SetDefaultPrim(stage.GetPrimAtPath("/World"))
-        stage.GetRootLayer().Save()
-        context = omni.usd.get_context()
-        if not context.open_stage(str(scene_path)):
-            raise RuntimeError("composed dual-NERO stage could not be opened")
-        while is_stage_loading():
-            app.update()
-        stage = context.get_stage()
-        timeline.pause()
         start_time = timeline.get_current_time()
         sensors = []
         for spec in cameras:
